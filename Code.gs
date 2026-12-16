@@ -10,8 +10,16 @@
  */
 var SHEET_ID = '1CGrPlf9R28V5P4HvH6ujHkkJk785G0xQpeEFCy6hjbE';
 var TAB = '상품';
-var HEAD = ['id', '상품명', '브랜드', '카테고리', '성별', '가격', '구매링크', '인기', '샘플', '등록시각', '썸네일'];
+var HEAD = ['id', '상품명', '브랜드', '카테고리', '성별', '가격', '구매링크', '인기', '샘플', '등록시각', '썸네일', '세부카테고리'];
 var CATS = ['아우터', '상의', '하의', '이너웨어', '액세서리'];
+// 세부 카테고리를 바꾸면 운영자 화면(index.html)과 사용자 사이트의 MENU도 똑같이 바꿔 주세요.
+var SUBS = {
+  '아우터': ['코트', '패딩', '자켓', '가디건', '집업', '조끼'],
+  '상의': ['티셔츠', '셔츠', '니트', '맨투맨', '후드'],
+  '하의': ['데님', '슬랙스', '치노', '트레이닝', '반바지', '스커트'],
+  '이너웨어': ['러닝', '드로즈', '캐미솔', '홈웨어'],
+  '액세서리': ['모자', '머플러', '벨트', '가방', '양말']
+};
 var GENDERS = ['남성', '여성', '공용'];
 var MAX_IMG = 49000; // 시트 한 칸에는 50,000자까지만 들어가요.
 
@@ -112,6 +120,12 @@ function sheet_() {
   var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(TAB);
   if (!sh) throw new Error('시트에 "' + TAB + '" 탭이 없어요. Apps Script에서 setup을 한 번 실행해 주세요.');
   var head = sh.getRange(1, 1, 1, HEAD.length).getValues()[0];
+  // 예전에 만든 시트라면 맨 끝에 '세부카테고리' 칸을 추가해요. 기존 상품은 그대로예요.
+  var last = HEAD.length - 1;
+  if (head[last] === '' && head.slice(0, last).join('|') === HEAD.slice(0, last).join('|')) {
+    sh.getRange(1, HEAD.length).setValue(HEAD[last]).setFontWeight('bold');
+    head[last] = HEAD[last];
+  }
   if (head.join('|') !== HEAD.join('|')) throw new Error('"' + TAB + '" 탭의 첫 줄(제목 줄)이 바뀌었어요. 순서를 되돌려 주세요: ' + HEAD.join(', '));
   return sh;
 }
@@ -133,6 +147,7 @@ function toProduct_(r) {
   };
   if (isTrue_(r[8])) p.sample = true;
   if (r[10]) p.img = String(r[10]);
+  if (r[11]) p.sub = String(r[11]).trim();
   return p;
 }
 
@@ -145,7 +160,7 @@ function writeRow_(sh, row, p) {
   if (row > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
   sh.getRange(row, 1, 1, HEAD.length).setValues([[
     text_(p.id), text_(p.name), text_(p.brand), p.cat, p.gender, p.price, text_(p.url),
-    !!p.pop, !!p.sample, new Date(p.t), p.img || ''
+    !!p.pop, !!p.sample, new Date(p.t), p.img || '', p.sub || ''
   ]]);
 }
 
@@ -176,11 +191,12 @@ function check_(q) {
   q = q || {};
   var s = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
   var p = {
-    id: s(q.id, 40), name: s(q.name, 80), brand: s(q.brand, 40), cat: s(q.cat, 20), gender: s(q.gender, 10),
+    id: s(q.id, 40), name: s(q.name, 80), brand: s(q.brand, 40), cat: s(q.cat, 20), sub: s(q.sub, 20), gender: s(q.gender, 10),
     price: Math.max(0, Math.round(Number(q.price) || 0)), url: s(q.url, 2000), pop: q.pop === true, img: q.img ? String(q.img) : ''
   };
   if (!p.name || !p.brand) throw new Error('상품명과 브랜드를 입력해 주세요.');
   if (CATS.indexOf(p.cat) < 0 || GENDERS.indexOf(p.gender) < 0) throw new Error('카테고리나 성별이 올바르지 않아요.');
+  if (p.sub && SUBS[p.cat].indexOf(p.sub) < 0) throw new Error('세부 카테고리가 카테고리와 맞지 않아요.');
   if (!/^https:\/\/[^\s]+$/i.test(p.url)) throw new Error('구매 링크는 https://로 시작하는 주소여야 해요.');
   if (p.img && (p.img.length > MAX_IMG || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img))) throw new Error('이미지가 너무 크거나 형식이 맞지 않아요.');
   return p;
@@ -188,19 +204,19 @@ function check_(q) {
 
 function samples_() {
   return [
-    ["s1", "울 블렌드 싱글 코트", "모노웍스", "아우터", "남성", 189000, "https://example.com/shop/1", 1766000000000],
-    ["s2", "오버핏 옥스포드 셔츠", "라인앤코", "상의", "남성", 59000, "https://example.com/shop/2", 1765999940000],
-    ["s3", "코튼 크루넥 니트", "온결", "상의", "여성", 69000, "https://example.com/shop/3", 1765999880000],
-    ["s4", "와이드 치노 팬츠", "페어데이", "하의", "남성", 62000, "https://example.com/shop/4", 1765999820000],
-    ["s5", "스트레이트 데님 팬츠", "모노웍스", "하의", "여성", 68000, "https://example.com/shop/5", 1765999760000],
-    ["s6", "경량 패딩 베스트", "라인앤코", "아우터", "여성", 99000, "https://example.com/shop/6", 1765999700000],
-    ["s7", "램스울 머플러", "온결", "액세서리", "공용", 39000, "https://example.com/shop/7", 1765999640000],
-    ["s8", "레더 벨트", "페어데이", "액세서리", "공용", 45000, "https://example.com/shop/8", 1765999580000],
-    ["s9", "더블 브레스티드 트렌치", "모노웍스", "아우터", "여성", 159000, "https://example.com/shop/9", 1765999520000],
-    ["s10", "코튼 러닝 3팩", "온결", "이너웨어", "남성", 29000, "https://example.com/shop/10", 1765999460000],
-    ["s11", "소프트 모달 캐미솔", "라인앤코", "이너웨어", "여성", 25000, "https://example.com/shop/11", 1765999400000],
-    ["s12", "무봉제 드로즈 2팩", "페어데이", "이너웨어", "남성", 27000, "https://example.com/shop/12", 1765999340000]
+    ["s1", "울 블렌드 싱글 코트", "모노웍스", "아우터", "남성", 189000, "https://example.com/shop/1", 1766000000000, "코트"],
+    ["s2", "오버핏 옥스포드 셔츠", "라인앤코", "상의", "남성", 59000, "https://example.com/shop/2", 1765999940000, "셔츠"],
+    ["s3", "코튼 크루넥 니트", "온결", "상의", "여성", 69000, "https://example.com/shop/3", 1765999880000, "니트"],
+    ["s4", "와이드 치노 팬츠", "페어데이", "하의", "남성", 62000, "https://example.com/shop/4", 1765999820000, "치노"],
+    ["s5", "스트레이트 데님 팬츠", "모노웍스", "하의", "여성", 68000, "https://example.com/shop/5", 1765999760000, "데님"],
+    ["s6", "경량 패딩 베스트", "라인앤코", "아우터", "여성", 99000, "https://example.com/shop/6", 1765999700000, "조끼"],
+    ["s7", "램스울 머플러", "온결", "액세서리", "공용", 39000, "https://example.com/shop/7", 1765999640000, "머플러"],
+    ["s8", "레더 벨트", "페어데이", "액세서리", "공용", 45000, "https://example.com/shop/8", 1765999580000, "벨트"],
+    ["s9", "더블 브레스티드 트렌치", "모노웍스", "아우터", "여성", 159000, "https://example.com/shop/9", 1765999520000, "코트"],
+    ["s10", "코튼 러닝 3팩", "온결", "이너웨어", "남성", 29000, "https://example.com/shop/10", 1765999460000, "러닝"],
+    ["s11", "소프트 모달 캐미솔", "라인앤코", "이너웨어", "여성", 25000, "https://example.com/shop/11", 1765999400000, "캐미솔"],
+    ["s12", "무봉제 드로즈 2팩", "페어데이", "이너웨어", "남성", 27000, "https://example.com/shop/12", 1765999340000, "드로즈"]
   ].map(function (r) {
-    return { id: r[0], name: r[1], brand: r[2], cat: r[3], gender: r[4], price: r[5], url: r[6], t: r[7], pop: true, sample: true };
+    return { id: r[0], name: r[1], brand: r[2], cat: r[3], gender: r[4], price: r[5], url: r[6], t: r[7], sub: r[8], pop: true, sample: true };
   });
 }
