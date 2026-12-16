@@ -1,0 +1,206 @@
+/**
+ * 윤님 운영자 모드 - 구글 시트 저장소 (Google Apps Script)
+ *
+ * 처음 한 번: 편집기에서 setup 을 실행하면 '상품' 탭을 만들어요.
+ * 관리 화면: 웹 앱 주소
+ * 상품 목록(JSON): 웹 앱 주소 + ?api=products
+ *
+ * 이름이 _ 로 끝나는 함수는 화면(google.script.run)에서 부를 수 없어요.
+ * 화면에서 부를 수 있는 함수는 모두 requireOwner_ 로 운영자인지 확인해요.
+ */
+var SHEET_ID = '1CGrPlf9R28V5P4HvH6ujHkkJk785G0xQpeEFCy6hjbE';
+var TAB = '상품';
+var HEAD = ['id', '상품명', '브랜드', '카테고리', '성별', '가격', '구매링크', '인기', '샘플', '등록시각', '썸네일'];
+var CATS = ['아우터', '상의', '하의', '이너웨어', '액세서리'];
+var GENDERS = ['남성', '여성', '공용'];
+var MAX_IMG = 49000; // 시트 한 칸에는 50,000자까지만 들어가요.
+
+/* ---------- 웹 앱 ---------- */
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.api === 'products') {
+    return ContentService.createTextOutput(JSON.stringify({ products: readAll_(sheet_()) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle('윤님 운영자')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/* ---------- 화면에서 부르는 함수 ---------- */
+
+function adminLoad() {
+  return locked_(function (sh) { fillIds_(sh); });
+}
+
+function adminSave(input) {
+  return locked_(function (sh) {
+    var p = check_(input);
+    if (p.id) {
+      var row = findRow_(sh, p.id);
+      var old = toProduct_(sh.getRange(row, 1, 1, HEAD.length).getValues()[0]);
+      p.t = old.t;
+      if (!p.img) p.img = old.img;
+      writeRow_(sh, row, p);
+    } else {
+      p.id = newId_();
+      p.t = Date.now();
+      writeRow_(sh, sh.getLastRow() + 1, p);
+    }
+  });
+}
+
+function adminSetPop(id, pop) {
+  return locked_(function (sh) {
+    sh.getRange(findRow_(sh, id), HEAD.indexOf('인기') + 1).setValue(pop === true);
+  });
+}
+
+function adminDelete(id) {
+  return locked_(function (sh) { removeRow_(sh, findRow_(sh, id)); });
+}
+
+function adminDeleteSamples() {
+  return locked_(function (sh) {
+    var rows = rows_(sh);
+    for (var i = rows.length - 1; i >= 0; i--) {
+      if (isTrue_(rows[i][HEAD.indexOf('샘플')])) removeRow_(sh, i + 2);
+    }
+  });
+}
+
+/* ---------- 처음 한 번 실행 ---------- */
+
+function setup() {
+  requireOwner_();
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  if (ss.getSheetByName(TAB)) {
+    console.log('이미 "' + TAB + '" 탭이 있어서 아무것도 바꾸지 않았어요.');
+    return;
+  }
+  var first = ss.getSheets()[0];
+  var sh = first.getLastRow() === 0 ? first.setName(TAB) : ss.insertSheet(TAB);
+  sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  samples_().forEach(function (p, i) { writeRow_(sh, i + 2, p); });
+  console.log('"' + TAB + '" 탭을 만들고 샘플 상품을 넣었어요.');
+}
+
+/* ---------- 내부 함수 ---------- */
+
+function requireOwner_() {
+  var owner = Session.getEffectiveUser().getEmail();
+  if (!owner || Session.getActiveUser().getEmail() !== owner) throw new Error('NOT_OWNER');
+}
+
+// 운영자 확인 -> 잠금 -> 작업 -> 최신 목록 돌려주기
+function locked_(work) {
+  requireOwner_();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('다른 저장이 진행 중이에요. 잠시 후 다시 해 주세요.');
+  try {
+    var sh = sheet_();
+    work(sh);
+    SpreadsheetApp.flush();
+    return readAll_(sh);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sheet_() {
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(TAB);
+  if (!sh) throw new Error('시트에 "' + TAB + '" 탭이 없어요. Apps Script에서 setup을 한 번 실행해 주세요.');
+  var head = sh.getRange(1, 1, 1, HEAD.length).getValues()[0];
+  if (head.join('|') !== HEAD.join('|')) throw new Error('"' + TAB + '" 탭의 첫 줄(제목 줄)이 바뀌었어요. 순서를 되돌려 주세요: ' + HEAD.join(', '));
+  return sh;
+}
+
+function rows_(sh) {
+  var n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, 1, n, HEAD.length).getValues() : [];
+}
+
+function readAll_(sh) {
+  return rows_(sh).map(toProduct_).filter(function (p) { return p.id && p.name; });
+}
+
+function toProduct_(r) {
+  var p = {
+    id: String(r[0]), name: String(r[1]), brand: String(r[2]), cat: String(r[3]), gender: String(r[4]) || '공용',
+    price: Number(r[5]) || 0, url: String(r[6]), pop: isTrue_(r[7]),
+    t: r[9] ? new Date(r[9]).getTime() || 0 : 0
+  };
+  if (isTrue_(r[8])) p.sample = true;
+  if (r[10]) p.img = String(r[10]);
+  return p;
+}
+
+function isTrue_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+
+// 앞에 ' 를 붙이면 =로 시작하는 글자나 숫자 같은 이름도 글자 그대로 저장돼요.
+function text_(s) { return s ? "'" + s : ''; }
+
+function writeRow_(sh, row, p) {
+  if (row > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
+  sh.getRange(row, 1, 1, HEAD.length).setValues([[
+    text_(p.id), text_(p.name), text_(p.brand), p.cat, p.gender, p.price, text_(p.url),
+    !!p.pop, !!p.sample, new Date(p.t), p.img || ''
+  ]]);
+}
+
+// 고정된 제목 줄만 남기고 모두 지울 수는 없어서, 마지막 한 줄은 내용만 비워요.
+function removeRow_(sh, row) {
+  if (sh.getMaxRows() <= 2) sh.getRange(row, 1, 1, HEAD.length).clearContent();
+  else sh.deleteRow(row);
+}
+
+function findRow_(sh, id) {
+  var rows = rows_(sh);
+  for (var i = 0; i < rows.length; i++) if (id && String(rows[i][0]) === String(id)) return i + 2;
+  throw new Error('시트에서 이 상품을 찾지 못했어요. 페이지를 새로 열어 주세요.');
+}
+
+function newId_() { return 'p' + Utilities.getUuid().replace(/-/g, '').slice(0, 12); }
+
+// 시트에 직접 적어 넣은 줄에 id와 등록시각을 채워요.
+function fillIds_(sh) {
+  rows_(sh).forEach(function (r, i) {
+    if (r[0] || !r[1]) return;
+    sh.getRange(i + 2, 1).setValue(text_(newId_()));
+    if (!r[9]) sh.getRange(i + 2, 10).setValue(new Date());
+  });
+}
+
+function check_(q) {
+  q = q || {};
+  var s = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
+  var p = {
+    id: s(q.id, 40), name: s(q.name, 80), brand: s(q.brand, 40), cat: s(q.cat, 20), gender: s(q.gender, 10),
+    price: Math.max(0, Math.round(Number(q.price) || 0)), url: s(q.url, 2000), pop: q.pop === true, img: q.img ? String(q.img) : ''
+  };
+  if (!p.name || !p.brand) throw new Error('상품명과 브랜드를 입력해 주세요.');
+  if (CATS.indexOf(p.cat) < 0 || GENDERS.indexOf(p.gender) < 0) throw new Error('카테고리나 성별이 올바르지 않아요.');
+  if (!/^https:\/\/[^\s]+$/i.test(p.url)) throw new Error('구매 링크는 https://로 시작하는 주소여야 해요.');
+  if (p.img && (p.img.length > MAX_IMG || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img))) throw new Error('이미지가 너무 크거나 형식이 맞지 않아요.');
+  return p;
+}
+
+function samples_() {
+  return [
+    ["s1", "울 블렌드 싱글 코트", "모노웍스", "아우터", "남성", 189000, "https://example.com/shop/1", 1766000000000],
+    ["s2", "오버핏 옥스포드 셔츠", "라인앤코", "상의", "남성", 59000, "https://example.com/shop/2", 1765999940000],
+    ["s3", "코튼 크루넥 니트", "온결", "상의", "여성", 69000, "https://example.com/shop/3", 1765999880000],
+    ["s4", "와이드 치노 팬츠", "페어데이", "하의", "남성", 62000, "https://example.com/shop/4", 1765999820000],
+    ["s5", "스트레이트 데님 팬츠", "모노웍스", "하의", "여성", 68000, "https://example.com/shop/5", 1765999760000],
+    ["s6", "경량 패딩 베스트", "라인앤코", "아우터", "여성", 99000, "https://example.com/shop/6", 1765999700000],
+    ["s7", "램스울 머플러", "온결", "액세서리", "공용", 39000, "https://example.com/shop/7", 1765999640000],
+    ["s8", "레더 벨트", "페어데이", "액세서리", "공용", 45000, "https://example.com/shop/8", 1765999580000],
+    ["s9", "더블 브레스티드 트렌치", "모노웍스", "아우터", "여성", 159000, "https://example.com/shop/9", 1765999520000],
+    ["s10", "코튼 러닝 3팩", "온결", "이너웨어", "남성", 29000, "https://example.com/shop/10", 1765999460000],
+    ["s11", "소프트 모달 캐미솔", "라인앤코", "이너웨어", "여성", 25000, "https://example.com/shop/11", 1765999400000],
+    ["s12", "무봉제 드로즈 2팩", "페어데이", "이너웨어", "남성", 27000, "https://example.com/shop/12", 1765999340000]
+  ].map(function (r) {
+    return { id: r[0], name: r[1], brand: r[2], cat: r[3], gender: r[4], price: r[5], url: r[6], t: r[7], pop: true, sample: true };
+  });
+}

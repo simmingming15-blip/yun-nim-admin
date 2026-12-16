@@ -103,7 +103,6 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
 @media (prefers-reduced-motion:no-preference){.card{transition:transform .12s ease}.card:hover{transform:translateY(-2px)}}
 </style>
 <div id="app"></div>
-<script type="application/json" id="state">{"products":[{"id":"s1","name":"울 블렌드 싱글 코트","brand":"모노웍스","cat":"아우터","gender":"남성","price":189000,"url":"https://example.com/shop/1","pop":true,"sample":true,"t":1766000000000},{"id":"s2","name":"오버핏 옥스포드 셔츠","brand":"라인앤코","cat":"상의","gender":"남성","price":59000,"url":"https://example.com/shop/2","pop":true,"sample":true,"t":1765999940000},{"id":"s3","name":"코튼 크루넥 니트","brand":"온결","cat":"상의","gender":"여성","price":69000,"url":"https://example.com/shop/3","pop":true,"sample":true,"t":1765999880000},{"id":"s4","name":"와이드 치노 팬츠","brand":"페어데이","cat":"하의","gender":"남성","price":62000,"url":"https://example.com/shop/4","pop":true,"sample":true,"t":1765999820000},{"id":"s5","name":"스트레이트 데님 팬츠","brand":"모노웍스","cat":"하의","gender":"여성","price":68000,"url":"https://example.com/shop/5","pop":true,"sample":true,"t":1765999760000},{"id":"s6","name":"경량 패딩 베스트","brand":"라인앤코","cat":"아우터","gender":"여성","price":99000,"url":"https://example.com/shop/6","pop":true,"sample":true,"t":1765999700000},{"id":"s7","name":"램스울 머플러","brand":"온결","cat":"액세서리","gender":"공용","price":39000,"url":"https://example.com/shop/7","pop":true,"sample":true,"t":1765999640000},{"id":"s8","name":"레더 벨트","brand":"페어데이","cat":"액세서리","gender":"공용","price":45000,"url":"https://example.com/shop/8","pop":true,"sample":true,"t":1765999580000},{"id":"s9","name":"더블 브레스티드 트렌치","brand":"모노웍스","cat":"아우터","gender":"여성","price":159000,"url":"https://example.com/shop/9","pop":true,"sample":true,"t":1765999520000},{"id":"s10","name":"코튼 러닝 3팩","brand":"온결","cat":"이너웨어","gender":"남성","price":29000,"url":"https://example.com/shop/10","pop":true,"sample":true,"t":1765999460000},{"id":"s11","name":"소프트 모달 캐미솔","brand":"라인앤코","cat":"이너웨어","gender":"여성","price":25000,"url":"https://example.com/shop/11","pop":true,"sample":true,"t":1765999400000},{"id":"s12","name":"무봉제 드로즈 2팩","brand":"페어데이","cat":"이너웨어","gender":"남성","price":27000,"url":"https://example.com/shop/12","pop":true,"sample":true,"t":1765999340000}]}</script>
 <script id="app-code">
 (function () {
   'use strict';
@@ -121,15 +120,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   var SECTIONS = ['men', 'women', 'outer', 'inner', 'tops', 'bottoms', 'acc'];
   var CATS = ['아우터', '상의', '하의', '이너웨어', '액세서리'];
   var GENDERS = ['남성', '여성', '공용'];
-  var FALLBACK_RESET = ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
-
-  var S;
-  try { S = JSON.parse(document.getElementById('state').textContent); } catch (e) { S = null; }
-  if (!S || !Array.isArray(S.products)) S = { products: [] };
+  var S = { products: [] };
 
   var app = document.getElementById('app');
-  var ctx = { art: null, canEdit: null, busy: false, routeKey: '', f: { gender: '전체', cat: '전체', brand: '전체' }, hero: 0, armed: '', editId: '', img: '', flash: '' };
-  try { ctx.flash = sessionStorage.getItem('flash') || ''; sessionStorage.removeItem('flash'); } catch (e) {}
+  var ctx = { canEdit: null, loadErr: '', busy: false, routeKey: '', f: { gender: '전체', cat: '전체', brand: '전체' }, hero: 0, armed: '', editId: '', img: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -260,11 +254,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   }
   function viewAdmin() {
     if (ctx.canEdit !== true) {
-      return '<main class="wrap"><div class="page-title"><h1 class="hd">운영자 페이지</h1><p class="note">운영자만 볼 수 있는 페이지예요.</p></div></main>';
+      var why = ctx.loadErr || (ctx.canEdit === false ? '운영자만 볼 수 있는 페이지예요. 시트 주인의 구글 계정으로 로그인했는지 확인해 주세요.' : '구글 시트에서 상품을 불러오는 중이에요…');
+      return '<main class="wrap"><div class="page-title"><h1 class="hd">운영자 페이지</h1><p class="note" role="status">' + esc(why) + '</p></div></main>';
     }
     return '<main class="wrap" style="padding-bottom:64px"><div class="page-title"><h1 class="hd">상품 관리</h1>' +
-      '<p class="note">판매처 링크를 올리면 홈과 상품 목록에 바로 나타나요. 방문자가 상품을 누르면 이 링크가 새 탭으로 열려요. 등록하거나 삭제하면 사이트 전체가 새 버전으로 저장돼요.</p></div>' +
-      statsHtml() +
+      '<p class="note">판매처 링크가 있는 상품을 등록하고 관리해요. 등록, 수정, 삭제한 내용은 구글 시트에 저장돼요.</p></div>' +
+      '<div id="stats">' + statsHtml() + '</div>' +
       '<form id="addform" class="adm" novalidate>' +
       '<div class="fld"><label for="f-name">상품명</label><input id="f-name" type="text" maxlength="80" autocomplete="off" placeholder="예: 울 블렌드 싱글 코트"></div>' +
       '<div class="fld"><label for="f-brand">브랜드 · 판매처</label><input id="f-brand" type="text" maxlength="40" autocomplete="off" placeholder="예: 모노웍스"></div>' +
@@ -276,7 +271,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       '<div class="fld wide"><label class="chk"><input id="f-pop" type="checkbox" checked> 인기 상품으로 표시 (홈 화면에 먼저 나와요)</label></div>' +
       '<div class="fld wide" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px"><button class="btn" type="submit" id="f-submit">상품 등록</button><button class="btn ghost" type="button" id="f-cancel" data-act="cancel" hidden>수정 취소</button><p class="msg" id="amsg" role="status"></p></div>' +
       '</form>' +
-      '<div class="admin-head"><h2 class="hd">등록된 상품 ' + S.products.length + '개</h2><span id="delallwrap"></span></div>' +
+      '<div class="admin-head"><h2 class="hd" id="adm-count">등록된 상품 ' + S.products.length + '개</h2><span id="delallwrap"></span></div>' +
       '<div class="list" id="adm-list"></div></main>';
   }
   function renderAdminList() {
@@ -340,51 +335,47 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     if (route === 'admin') {
       if (ctx.canEdit === true) fillForm();
       renderAdminList();
-      if (ctx.flash) { say(ctx.flash, false); ctx.flash = ''; }
     }
   }
 
-  /* ---- saving: the whole page is re-published with the new product list ---- */
-  function buildDoc(next) {
-    var reset = '';
-    var styles = document.head.querySelectorAll('style');
-    for (var i = 0; i < styles.length; i++) {
-      var t = styles[i].textContent;
-      if (t.indexOf('safe-area-inset') > -1 && t.indexOf('[hidden]') > -1 && t.indexOf('color-scheme') > -1) { reset = t; break; }
-    }
-    if (!reset) reset = FALLBACK_RESET;
-    var json = JSON.stringify(next).replace(/</g, '\\u003c');
-    var content = [
-      document.getElementById('app-title').outerHTML,
-      document.getElementById('app-vfs').outerHTML,
-      document.getElementById('app-search').outerHTML,
-      document.getElementById('gf').outerHTML,
-      '<style id="app-style">' + document.getElementById('app-style').textContent + '</style>',
-      '<div id="app"></div>',
-      '<script type="application/json" id="state">' + json + '<\/script>',
-      '<script id="app-code">' + document.getElementById('app-code').textContent + '<\/script>'
-    ].join('\n');
-    return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' + reset + '</style></head><body>' + content + '</body></html>';
+  /* ---- 저장: Code.gs의 함수를 불러 구글 시트에 써요 ---- */
+  function server(fn, args) {
+    return new Promise(function (res, rej) {
+      var r = window.google && google.script && google.script.run;
+      if (!r) { rej(new Error('NO_SERVER')); return; }
+      r = r.withSuccessHandler(res).withFailureHandler(rej);
+      r[fn].apply(r, args || []);
+    });
   }
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function commit(next, flash) {
-    if (!ctx.art) { say('저장 기능을 불러오지 못했어요. 페이지를 새로 열어 주세요.', true); return Promise.resolve(false); }
-    if (ctx.busy) return Promise.resolve(false);
+  function errText(e) {
+    var m = String((e && e.message) || '').replace(/^(Error|Exception):\s*/, '');
+    if (m === 'NO_SERVER') return '이 화면은 구글 Apps Script 웹 앱 주소로 열어야 작동해요.';
+    if (m.indexOf('NOT_OWNER') > -1) return '이 계정은 상품을 수정할 권한이 없어요.';
+    return m || '저장하지 못했어요. 잠시 후 다시 해 주세요.';
+  }
+  function refresh() {
+    document.getElementById('stats').innerHTML = statsHtml();
+    document.getElementById('adm-count').textContent = '등록된 상품 ' + S.products.length + '개';
+    renderAdminList();
+  }
+  /* 목록만 다시 그려서 작성 중인 양식은 지워지지 않아요. resetForm이면 양식까지 비워요. */
+  function commit(fn, args, flash, resetForm) {
+    if (ctx.busy) { say('앞의 내용을 저장하는 중이에요. 잠시만 기다려 주세요.', true); renderAdminList(); return; }
     ctx.busy = true;
+    document.getElementById('f-submit').disabled = true;
     say('저장하는 중이에요…', false);
-    try { sessionStorage.setItem('flash', flash); } catch (e) {}
-    var doc;
-    try { doc = buildDoc(next); } catch (e) { ctx.busy = false; say('저장할 내용을 만들지 못했어요.', true); return Promise.resolve(false); }
-    return ctx.art.publish(doc).then(function () { return true; }, function (e) {
+    server(fn, args).then(function (list) {
       ctx.busy = false;
-      try { sessionStorage.removeItem('flash'); } catch (x) {}
-      var c = e && e.code;
-      if (c === 'conflict') return false;
-      if (c === 'not_writer' || c === 'not_granted' || c === 'capability_disabled') say('이 계정은 사이트를 수정할 권한이 없어요.', true);
-      else if (c === 'too_large') say('사이트가 너무 커서 저장할 수 없어요. 이미지를 줄이거나 샘플을 지워 주세요.', true);
-      else if (c === 'rate_limited') say('너무 자주 저장했어요. 잠시 후 다시 해 주세요.', true);
-      else say('저장하지 못했어요. 잠시 후 다시 해 주세요.', true);
-      return false;
+      S.products = list;
+      var gone = ctx.editId && !list.some(function (p) { return p.id === ctx.editId; });
+      if (resetForm || gone) { ctx.editId = ''; ctx.img = ''; render(); }
+      else { document.getElementById('f-submit').disabled = false; refresh(); }
+      say(flash, false);
+    }).catch(function (e) {
+      ctx.busy = false;
+      document.getElementById('f-submit').disabled = false;
+      renderAdminList();
+      say(errText(e), true);
     });
   }
 
@@ -404,7 +395,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
           else { sw = im.width; sh = sw / tr; sx = 0; sy = (im.height - sh) / 2; }
           x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
           x.drawImage(im, sx, sy, sw, sh, 0, 0, W, H);
-          res(c.toDataURL('image/jpeg', 0.72));
+          /* 시트 한 칸에 들어가도록 49,000자 아래가 될 때까지 화질을 낮춰요 */
+          for (var q = 0.8; q > 0.05; q -= 0.08) {
+            var d = c.toDataURL('image/jpeg', q);
+            if (d.length <= 49000) { res(d); return; }
+          }
+          rej(new Error('too large'));
         };
         im.src = fr.result;
       };
@@ -422,26 +418,30 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       var txt = JSON.stringify(S.products.filter(function (p) { return !p.img; }));
       var ok2 = function () { say('이미지를 뺀 상품 목록을 복사했어요.', false); };
       var no2 = function () { say('복사하지 못했어요. 브라우저 권한을 확인해 주세요.', true); };
-      try { navigator.clipboard.writeText(txt).then(ok2, no2); } catch (x) { no2(); }
+      var old = function () {
+        var ta = document.createElement('textarea'), ok = false;
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand('copy'); } catch (x) {}
+        ta.remove();
+        if (ok) ok2(); else no2();
+      };
+      try { navigator.clipboard.writeText(txt).then(ok2, old); } catch (x) { old(); }
       return;
     }
-    if (act === 'edit') { ctx.editId = el.getAttribute('data-id'); render(); window.scrollTo(0, 0); return; }
-    if (act === 'cancel') { ctx.editId = ''; render(); return; }
+    if (ctx.busy && (act === 'edit' || act === 'cancel')) return;
+    if (act === 'edit') { ctx.img = ''; ctx.editId = el.getAttribute('data-id'); render(); window.scrollTo(0, 0); return; }
+    if (act === 'cancel') { ctx.img = ''; ctx.editId = ''; render(); return; }
     if (act === 'del') {
       var id = el.getAttribute('data-id');
       if (ctx.armed !== id) { ctx.armed = id; renderAdminList(); return; }
       ctx.armed = '';
-      var next = clone(S);
-      next.products = next.products.filter(function (p) { return p.id !== id; });
-      commit(next, '상품을 삭제했어요.');
+      commit('adminDelete', [id], '상품을 삭제했어요.');
       return;
     }
     if (act === 'delsamples') {
       if (ctx.armed !== 'SAMPLES') { ctx.armed = 'SAMPLES'; renderAdminList(); return; }
       ctx.armed = '';
-      var n2 = clone(S);
-      n2.products = n2.products.filter(function (p) { return !p.sample; });
-      commit(n2, '샘플 상품을 모두 삭제했어요.');
+      commit('adminDeleteSamples', [], '샘플 상품을 모두 삭제했어요.');
     }
   });
   document.addEventListener('change', function (e) {
@@ -462,9 +462,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     }
     if (el && el.getAttribute && el.getAttribute('data-act') === 'pop') {
       var id = el.getAttribute('data-id');
-      var next = clone(S);
-      next.products.forEach(function (p) { if (p.id === id) p.pop = !!el.checked; });
-      commit(next, '인기 표시를 바꿨어요.');
+      commit('adminSetPop', [id, !!el.checked], '인기 표시를 바꿨어요.');
     }
   });
   document.addEventListener('submit', function (e) {
@@ -478,41 +476,24 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     if (!ok) { say('구매 링크는 https://로 시작하는 주소여야 해요.', true); return; }
     var price = Number(v('f-price'));
     var p = {
-      id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      id: ctx.editId,
       name: name, brand: brand, gender: v('f-gender'), cat: v('f-cat'),
       price: price > 0 ? Math.round(price) : 0, url: url,
-      pop: !!document.getElementById('f-pop').checked, t: Date.now()
+      pop: !!document.getElementById('f-pop').checked
     };
     if (ctx.img) p.img = ctx.img;
-    var next = clone(S);
-    if (ctx.editId) {
-      var eid = ctx.editId;
-      next.products = next.products.map(function (q) {
-        if (q.id !== eid) return q;
-        p.id = q.id; p.t = q.t;
-        if (!p.img && q.img) p.img = q.img;
-        return p;
-      });
-      ctx.editId = '';
-      commit(next, '"' + name + '" 상품을 수정했어요.');
-      return;
-    }
-    next.products.unshift(p);
-    commit(next, '"' + name + '" 상품을 등록했어요.');
+    commit('adminSave', [p], '"' + name + '" 상품을 ' + (ctx.editId ? '수정' : '등록') + '했어요.', true);
   });
   window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
 
   render();
-  (function setup() {
-    var c = window.claude;
-    if (!c || !c.use) { return; }
-    Promise.all([c.use('artifact'), c.use('user')]).then(function (r) {
-      ctx.art = r[0] || null;
-      var u = r[1];
-      if (u && u.canEdit) return u.canEdit().then(function (v) { ctx.canEdit = !!v; });
-      ctx.canEdit = null;
-    }).catch(function () {}).then(function () { render(); });
-  })();
+  server('adminLoad').then(function (list) {
+    S.products = list;
+    ctx.canEdit = true;
+  }).catch(function (e) {
+    ctx.canEdit = false;
+    if (String(e && e.message).indexOf('NOT_OWNER') < 0) ctx.loadErr = errText(e);
+  }).then(render);
 })();
 </script>
 
