@@ -1,6 +1,6 @@
-<title id="app-title">윤님</title>
+<title id="app-title">윤님 운영자</title>
 <meta id="app-vfs" name="claude:viewport-fit-sides" content="cover">
-<meta id="app-search" name="claude:search" content="여러 의류 브랜드의 상품을 모아 보여주고, 누르면 각 쇼핑몰의 판매 페이지로 연결해 주는 쇼핑 모음 사이트입니다. 흰 배경에 검은 테두리를 쓴 미니멀한 디자인이고, 남성, 여성, 아우터, 이너웨어 같은 카테고리별 인기 상품을 보여줍니다. 운영자가 상품 링크를 등록합니다.">
+<meta id="app-search" name="claude:search" content="윤님 쇼핑 모음 사이트의 운영자 전용 화면입니다. 상품명, 브랜드, 카테고리, 성별, 가격, 구매 링크, 썸네일을 등록하고 수정, 삭제하며 인기 표시를 바꿉니다. 흰 배경에 검은 테두리의 간단한 관리 도구입니다.">
 <link id="gf" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style id="app-style">
 /* Layout: header with stacked YUN/NIM logo, hero (text + spotlight card), product rows by category, how-to band, black footer.
@@ -167,7 +167,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   }
 
   function header() {
-    var adminLink = ctx.canEdit === true ? '<a href="#admin">운영자 모드</a>' : '';
+    var adminLink = ctx.canEdit === true ? '' : '';
     return '<header class="top"><div class="wrap"><a class="logo hd" href="#home" aria-label="윤님 홈"><span>YUN</span><span>NIM</span></a>' +
       '<nav class="main" aria-label="주요 메뉴"><a href="#all">전체 상품</a>' + adminLink + '</nav></div></header>';
   }
@@ -314,7 +314,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     return '<div class="stats">' + st(S.products.length, '등록된 상품') + st(pops, '인기 표시') + st(br.length, '브랜드') + '</div>';
   }
   function opHeader() {
-    return '<header class="opbar"><div class="wrap"><span class="hd oplabel">윤님 운영자 모드</span><nav aria-label="운영자 메뉴"><a href="#home">← 사이트 보기</a></nav></div></header>';
+    return '<header class="opbar"><div class="wrap"><span class="hd oplabel">윤님 운영자 모드</span><nav aria-label="운영자 메뉴"><button type="button" class="btn small" data-act="export">상품 목록 복사 (JSON)</button></nav></div></header>';
   }
   function fillForm() {
     var p = null;
@@ -329,7 +329,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     say('"' + p.name + '" 수정 중이에요. 이미지를 고르지 않으면 기존 이미지를 유지해요.', false);
   }
   function render() {
-    var route = (location.hash || '#home').slice(1) || 'home';
+    var route = 'admin';
     var body;
     if (route === 'admin') body = viewAdmin();
     else if (ROUTES[route]) body = viewList(route);
@@ -417,6 +417,13 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     var act = el.getAttribute('data-act');
     if (act === 'hero') { ctx.hero = Number(el.getAttribute('data-i')) || 0; render(); return; }
     if (act === 'f') { ctx.f[el.getAttribute('data-k')] = el.getAttribute('data-v'); render(); return; }
+    if (act === 'export') {
+      var txt = JSON.stringify(S.products.filter(function (p) { return !p.img; }));
+      var ok2 = function () { say('이미지를 뺀 상품 목록을 복사했어요.', false); };
+      var no2 = function () { say('복사하지 못했어요. 브라우저 권한을 확인해 주세요.', true); };
+      try { navigator.clipboard.writeText(txt).then(ok2, no2); } catch (x) { no2(); }
+      return;
+    }
     if (act === 'edit') { ctx.editId = el.getAttribute('data-id'); render(); window.scrollTo(0, 0); return; }
     if (act === 'cancel') { ctx.editId = ''; render(); return; }
     if (act === 'del') {
