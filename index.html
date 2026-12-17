@@ -77,6 +77,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
 .fld label,.fld .lab{font-size:14px;font-weight:700}
 .fld input[type=text],.fld input[type=url],.fld input[type=number],.fld select{width:100%;min-height:48px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:4px}
 .fld input[type=file]{min-height:44px}
+.tip{font-size:13px;line-height:1.5}
+.tip:empty{display:none}
 .chk{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:500}
 .chk input{width:22px;height:22px}
 #imgprev{width:112px}
@@ -119,6 +121,17 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   };
   var SECTIONS = ['men', 'women', 'outer', 'inner', 'tops', 'bottoms', 'acc'];
   var CATS = ['아우터', '상의', '하의', '이너웨어', '액세서리'];
+  /* 매장, 카테고리, 무드 이름은 Code.gs와 같아야 해요. CLOSED는 사이트에서 아직 문을 열지 않은 매장이에요. */
+  var STORES = {
+    '패션': CATS,
+    '홈·리빙': ['가구', '조명', '주방', '소품'],
+    '디지털': ['음향', '컴퓨터', '충전'],
+    '뷰티': ['스킨케어', '메이크업', '바디케어', '향수']
+  };
+  var FASHION = '패션';
+  var CLOSED = ['홈·리빙', '디지털', '뷰티'];
+  var MOODS = { '미니멀': '무늬나 로고가 거의 없고 색이 차분한 옷', '포근한': '니트나 털처럼 부드러운 소재, 베이지나 크림색', '빈티지': '물 빠진 데님, 체크, 가죽처럼 오래된 느낌', '스트릿': '큰 로고나 그래픽, 넉넉한 핏, 후드나 볼캡' };
+  var NOMOOD_TIP = '애매하면 비워 두세요. 무드별 모아보기에만 안 나와요.';
   var SUBS = {
     '아우터': ['코트', '패딩', '자켓', '가디건', '집업', '조끼'],
     '상의': ['티셔츠', '셔츠', '니트', '맨투맨', '후드'],
@@ -139,6 +152,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     });
   }
   function hash(s) { var n = 0; s = String(s); for (var i = 0; i < s.length; i++) n += s.charCodeAt(i); return n; }
+  function storeOf(p) { return p.store || FASHION; }
   function gOf(p) { return p.gender || '공용'; }
   function safeUrl(u) { return typeof u === 'string' && /^https:\/\//i.test(u) ? u : '#'; }
   function safeImg(u) { return typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) ? u : ''; }
@@ -261,6 +275,17 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     return list.map(function (v) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
   }
   function subOpts(cat, sel) { return opts([NOSUB].concat(SUBS[cat] || []), sel || NOSUB); }
+  function moodTip(m) { return MOODS[m] || NOMOOD_TIP; }
+  function storeTip(t) { return CLOSED.indexOf(t) < 0 ? '' : '아직 문을 열지 않은 매장이에요. 등록해 두면 매장을 열 때 사이트에 나와요.'; }
+  /* 매장을 바꾸면 카테고리를 바꾸고, 패션에만 있는 칸은 숨겨요 */
+  function setStore(t, cat) {
+    var fashion = t === FASHION, list = STORES[t] || STORES[FASHION];
+    cat = list.indexOf(cat) > -1 ? cat : list[0];
+    document.getElementById('f-cat').innerHTML = opts(list, cat);
+    document.getElementById('f-sub').innerHTML = subOpts(cat, '');
+    ['f-gender', 'f-sub', 'f-mood'].forEach(function (id) { document.getElementById(id).parentNode.hidden = !fashion; });
+    document.getElementById('storetip').textContent = storeTip(t);
+  }
   function viewAdmin() {
     if (ctx.canEdit !== true) {
       var why = ctx.loadErr || (ctx.canEdit === false ? '운영자만 볼 수 있는 페이지예요. 시트 주인의 구글 계정으로 로그인했는지 확인해 주세요.' : '구글 시트에서 상품을 불러오는 중이에요…');
@@ -272,13 +297,15 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       '<form id="addform" class="adm" novalidate>' +
       '<div class="fld"><label for="f-name">상품명</label><input id="f-name" type="text" maxlength="80" autocomplete="off" placeholder="예: 울 블렌드 싱글 코트"></div>' +
       '<div class="fld"><label for="f-brand">브랜드 · 판매처</label><input id="f-brand" type="text" maxlength="40" autocomplete="off" placeholder="예: 모노웍스"></div>' +
+      '<div class="fld"><label for="f-store">매장</label><select id="f-store" aria-describedby="storetip">' + Object.keys(STORES).map(function (t) { return '<option value="' + t + '">' + t + (CLOSED.indexOf(t) < 0 ? '' : ' (준비 중)') + '</option>'; }).join('') + '</select><span class="tip" id="storetip"></span></div>' +
       '<div class="fld"><label for="f-gender">성별</label><select id="f-gender">' + opts(GENDERS, '남성') + '</select></div>' +
       '<div class="fld"><label for="f-cat">카테고리</label><select id="f-cat">' + opts(CATS, '아우터') + '</select></div>' +
       '<div class="fld"><label for="f-sub">세부 카테고리</label><select id="f-sub">' + subOpts('아우터', '') + '</select></div>' +
+      '<div class="fld"><label for="f-mood">무드 (선택)</label><select id="f-mood" aria-describedby="moodtip">' + opts([NOSUB].concat(Object.keys(MOODS)), NOSUB) + '</select><span class="tip" id="moodtip">' + NOMOOD_TIP + '</span></div>' +
       '<div class="fld"><label for="f-price">가격 (원, 선택)</label><input id="f-price" type="number" min="0" step="100" placeholder="예: 189000"></div>' +
       '<div class="fld"><label for="f-img">썸네일 이미지 (선택)</label><input id="f-img" type="file" accept="image/*"><div id="imgprev"></div></div>' +
       '<div class="fld wide"><label for="f-url">구매 링크 (https://로 시작)</label><input id="f-url" type="url" autocomplete="off" placeholder="https://"></div>' +
-      '<div class="fld wide"><label class="chk"><input id="f-pop" type="checkbox" checked> 인기 상품으로 표시 (홈 화면에 먼저 나와요)</label></div>' +
+      '<div class="fld wide"><label class="chk"><input id="f-pop" type="checkbox" checked> 인기 상품으로 표시 (홈과 매장의 인기 상품에 먼저 나와요)</label><label class="chk"><input id="f-ad" type="checkbox"> 홍보 줄에 표시 (사이트 맨 위 광고 줄에 번갈아 나와요)</label></div>' +
       '<div class="fld wide" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px"><button class="btn" type="submit" id="f-submit">상품 등록</button><button class="btn ghost" type="button" id="f-cancel" data-act="cancel" hidden>수정 취소</button><p class="msg" id="amsg" role="status"></p></div>' +
       '</form>' +
       '<div class="admin-head"><h2 class="hd" id="adm-count">등록된 상품 ' + S.products.length + '개</h2><span id="delallwrap"></span></div>' +
@@ -292,9 +319,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       el.innerHTML = newest(S.products).map(function (p) {
         var armed = ctx.armed === p.id;
         return '<div class="row"><div class="info"><span class="pname">' + esc(p.name) + (p.sample ? ' (샘플)' : '') + '</span>' +
-          '<span class="meta">' + esc(gOf(p)) + ' · ' + esc(p.cat) + (p.sub ? ' &gt; ' + esc(p.sub) : ' (세부 카테고리 없음)') + ' · ' + esc(p.brand) + ' · ' + esc(priceText(p)) + '</span></div>' +
+          '<span class="meta">' + esc(storeOf(p)) + (CLOSED.indexOf(storeOf(p)) < 0 ? '' : ' (준비 중)') + ' · ' + (storeOf(p) === FASHION ? esc(gOf(p)) + ' · ' : '') + esc(p.cat) + (p.sub ? ' &gt; ' + esc(p.sub) : storeOf(p) === FASHION ? ' (세부 카테고리 없음)' : '') + (p.mood ? ' · ' + esc(p.mood) + ' 무드' : '') + ' · ' + esc(p.brand) + ' · ' + esc(priceText(p)) + '</span></div>' +
           '<span class="url">' + esc(p.url) + '</span>' +
           '<label class="chk"><input type="checkbox" data-act="pop" data-id="' + esc(p.id) + '"' + (p.pop ? ' checked' : '') + '> 인기</label>' +
+          '<label class="chk"><input type="checkbox" data-act="ad" data-id="' + esc(p.id) + '"' + (p.ad ? ' checked' : '') + '> 홍보</label>' +
           '<button type="button" class="btn ghost small" data-act="edit" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 수정">수정</button>' +
           '<button type="button" class="danger' + (armed ? ' armed' : '') + '" data-act="del" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 삭제">' + (armed ? '한 번 더 누르면 삭제' : '삭제') + '</button></div>';
       }).join('');
@@ -314,10 +342,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   }
 
   function statsHtml() {
-    var br = [], pops = 0;
-    S.products.forEach(function (p) { if (br.indexOf(p.brand) < 0) br.push(p.brand); if (p.pop) pops++; });
+    var br = [], pops = 0, ads = 0;
+    S.products.forEach(function (p) { if (br.indexOf(p.brand) < 0) br.push(p.brand); if (p.pop) pops++; if (p.ad) ads++; });
     function st(n, l) { return '<div class="stat"><b>' + n + '</b><span>' + l + '</span></div>'; }
-    return '<div class="stats">' + st(S.products.length, '등록된 상품') + st(pops, '인기 표시') + st(br.length, '브랜드') + '</div>';
+    return '<div class="stats">' + st(S.products.length, '등록된 상품') + st(pops, '인기 표시') + st(ads, '홍보 줄') + st(br.length, '브랜드') + '</div>';
   }
   function opHeader() {
     return '<header class="opbar"><div class="wrap"><span class="hd oplabel">윤님 운영자 모드</span><nav aria-label="운영자 메뉴"><button type="button" class="btn small" data-act="export">상품 목록 복사 (JSON)</button></nav></div></header>';
@@ -327,10 +355,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     if (ctx.editId) S.products.forEach(function (q) { if (q.id === ctx.editId) p = q; });
     if (!p) { ctx.editId = ''; return; }
     var set = function (id, v) { var n = document.getElementById(id); if (n) n.value = v; };
-    set('f-name', p.name); set('f-brand', p.brand); set('f-gender', gOf(p)); set('f-cat', p.cat);
+    set('f-name', p.name); set('f-brand', p.brand); set('f-store', storeOf(p)); setStore(storeOf(p), p.cat); set('f-gender', gOf(p));
+    set('f-mood', p.mood || NOSUB); document.getElementById('moodtip').textContent = moodTip(p.mood);
     document.getElementById('f-sub').innerHTML = subOpts(p.cat, p.sub);
     set('f-price', p.price > 0 ? p.price : ''); set('f-url', p.url);
     document.getElementById('f-pop').checked = !!p.pop;
+    document.getElementById('f-ad').checked = !!p.ad;
     document.getElementById('f-submit').textContent = '수정 저장';
     document.getElementById('f-cancel').hidden = false;
     say('"' + p.name + '" 수정 중이에요. 이미지를 고르지 않으면 기존 이미지를 유지해요.', false);
@@ -457,6 +487,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   });
   document.addEventListener('change', function (e) {
     var el = e.target;
+    if (el && el.id === 'f-store') { setStore(el.value, ''); return; }
+    if (el && el.id === 'f-mood') { document.getElementById('moodtip').textContent = moodTip(el.value); return; }
     if (el && el.id === 'f-cat') { document.getElementById('f-sub').innerHTML = subOpts(el.value, ''); return; }
     if (el && el.id === 'f-img') {
       var file = el.files && el.files[0];
@@ -476,6 +508,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       var id = el.getAttribute('data-id');
       commit('adminSetPop', [id, !!el.checked], '인기 표시를 바꿨어요.');
     }
+    if (el && el.getAttribute && el.getAttribute('data-act') === 'ad') commit('adminSetAd', [el.getAttribute('data-id'), !!el.checked], '홍보 줄 표시를 바꿨어요.');
   });
   document.addEventListener('submit', function (e) {
     if (!e.target || e.target.id !== 'addform') return;
@@ -491,8 +524,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       id: ctx.editId,
       name: name, brand: brand, gender: v('f-gender'), cat: v('f-cat'), sub: v('f-sub') === NOSUB ? '' : v('f-sub'),
       price: price > 0 ? Math.round(price) : 0, url: url,
-      pop: !!document.getElementById('f-pop').checked
+      pop: !!document.getElementById('f-pop').checked, ad: !!document.getElementById('f-ad').checked,
+      store: v('f-store'), mood: v('f-mood') === NOSUB ? '' : v('f-mood')
     };
+    if (p.store !== FASHION) { p.gender = '공용'; p.sub = ''; p.mood = ''; }
     if (ctx.img) p.img = ctx.img;
     commit('adminSave', [p], '"' + name + '" 상품을 ' + (ctx.editId ? '수정' : '등록') + '했어요.', true);
   });

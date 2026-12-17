@@ -10,8 +10,17 @@
  */
 var SHEET_ID = '1CGrPlf9R28V5P4HvH6ujHkkJk785G0xQpeEFCy6hjbE';
 var TAB = '상품';
-var HEAD = ['id', '상품명', '브랜드', '카테고리', '성별', '가격', '구매링크', '인기', '샘플', '등록시각', '썸네일', '세부카테고리'];
-var CATS = ['아우터', '상의', '하의', '이너웨어', '액세서리'];
+var HEAD = ['id', '상품명', '브랜드', '카테고리', '성별', '가격', '구매링크', '인기', '샘플', '등록시각', '썸네일', '세부카테고리', '매장', '무드', '홍보'];
+var OLD_COLS = 11; // 처음부터 있던 칸 수. 그 뒤의 칸은 새 코드를 처음 실행할 때 자동으로 생겨요.
+// 매장과 카테고리. 바꾸면 운영자 화면(index.html)의 STORES도 똑같이 바꿔 주세요. 매장 이름은 사용자 사이트의 STORES와 같아야 해요.
+var STORES = {
+  '패션': ['아우터', '상의', '하의', '이너웨어', '액세서리'],
+  '홈·리빙': ['가구', '조명', '주방', '소품'],
+  '디지털': ['음향', '컴퓨터', '충전'],
+  '뷰티': ['스킨케어', '메이크업', '바디케어', '향수']
+};
+var FASHION = '패션'; // 세부 카테고리, 성별, 무드는 패션에만 있어요.
+var MOODS = ['미니멀', '포근한', '빈티지', '스트릿'];
 // 세부 카테고리를 바꾸면 운영자 화면(index.html)과 사용자 사이트의 MENU도 똑같이 바꿔 주세요.
 var SUBS = {
   '아우터': ['코트', '패딩', '자켓', '가디건', '집업', '조끼'],
@@ -58,11 +67,9 @@ function adminSave(input) {
   });
 }
 
-function adminSetPop(id, pop) {
-  return locked_(function (sh) {
-    sh.getRange(findRow_(sh, id), HEAD.indexOf('인기') + 1).setValue(pop === true);
-  });
-}
+function adminSetPop(id, on) { return setFlag_(id, '인기', on); }
+
+function adminSetAd(id, on) { return setFlag_(id, '홍보', on); }
 
 function adminDelete(id) {
   return locked_(function (sh) { removeRow_(sh, findRow_(sh, id)); });
@@ -116,15 +123,22 @@ function locked_(work) {
   }
 }
 
+function setFlag_(id, col, on) {
+  return locked_(function (sh) { sh.getRange(findRow_(sh, id), HEAD.indexOf(col) + 1).setValue(on === true); });
+}
+
 function sheet_() {
   var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(TAB);
   if (!sh) throw new Error('시트에 "' + TAB + '" 탭이 없어요. Apps Script에서 setup을 한 번 실행해 주세요.');
+  var lack = HEAD.length - sh.getMaxColumns();
+  if (lack > 0) sh.insertColumnsAfter(sh.getMaxColumns(), lack);
   var head = sh.getRange(1, 1, 1, HEAD.length).getValues()[0];
-  // 예전에 만든 시트라면 맨 끝에 '세부카테고리' 칸을 추가해요. 기존 상품은 그대로예요.
-  var last = HEAD.length - 1;
-  if (head[last] === '' && head.slice(0, last).join('|') === HEAD.slice(0, last).join('|')) {
-    sh.getRange(1, HEAD.length).setValue(HEAD[last]).setFontWeight('bold');
-    head[last] = HEAD[last];
+  // 예전에 만든 시트라면 맨 끝에 없는 칸의 제목을 채워요. 기존 상품은 그대로예요.
+  var n = HEAD.length;
+  while (n > OLD_COLS && head[n - 1] === '') n--;
+  if (n < HEAD.length && head.slice(0, n).join('|') === HEAD.slice(0, n).join('|')) {
+    sh.getRange(1, n + 1, 1, HEAD.length - n).setValues([HEAD.slice(n)]).setFontWeight('bold');
+    head = HEAD.slice();
   }
   if (head.join('|') !== HEAD.join('|')) throw new Error('"' + TAB + '" 탭의 첫 줄(제목 줄)이 바뀌었어요. 순서를 되돌려 주세요: ' + HEAD.join(', '));
   return sh;
@@ -148,6 +162,9 @@ function toProduct_(r) {
   if (isTrue_(r[8])) p.sample = true;
   if (r[10]) p.img = String(r[10]);
   if (r[11]) p.sub = String(r[11]).trim();
+  p.store = String(r[12]).trim() || FASHION; // 매장 칸이 비어 있으면 패션이에요.
+  if (r[13]) p.mood = String(r[13]).trim();
+  if (isTrue_(r[14])) p.ad = true;
   return p;
 }
 
@@ -160,7 +177,8 @@ function writeRow_(sh, row, p) {
   if (row > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
   sh.getRange(row, 1, 1, HEAD.length).setValues([[
     text_(p.id), text_(p.name), text_(p.brand), p.cat, p.gender, p.price, text_(p.url),
-    !!p.pop, !!p.sample, new Date(p.t), p.img || '', p.sub || ''
+    !!p.pop, !!p.sample, new Date(p.t), p.img || '', p.sub || '',
+    p.store || FASHION, p.mood || '', !!p.ad
   ]]);
 }
 
@@ -192,10 +210,14 @@ function check_(q) {
   var s = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
   var p = {
     id: s(q.id, 40), name: s(q.name, 80), brand: s(q.brand, 40), cat: s(q.cat, 20), sub: s(q.sub, 20), gender: s(q.gender, 10),
-    price: Math.max(0, Math.round(Number(q.price) || 0)), url: s(q.url, 2000), pop: q.pop === true, img: q.img ? String(q.img) : ''
+    price: Math.max(0, Math.round(Number(q.price) || 0)), url: s(q.url, 2000), pop: q.pop === true,
+    store: s(q.store, 20) || FASHION, mood: s(q.mood, 10), ad: q.ad === true, img: q.img ? String(q.img) : ''
   };
   if (!p.name || !p.brand) throw new Error('상품명과 브랜드를 입력해 주세요.');
-  if (CATS.indexOf(p.cat) < 0 || GENDERS.indexOf(p.gender) < 0) throw new Error('카테고리나 성별이 올바르지 않아요.');
+  if (!STORES.hasOwnProperty(p.store)) throw new Error('매장이 올바르지 않아요.');
+  if (p.store !== FASHION) { p.sub = ''; p.mood = ''; p.gender = '공용'; }
+  if (p.mood && MOODS.indexOf(p.mood) < 0) throw new Error('무드가 올바르지 않아요.');
+  if (STORES[p.store].indexOf(p.cat) < 0 || GENDERS.indexOf(p.gender) < 0) throw new Error('카테고리나 성별이 올바르지 않아요.');
   if (p.sub && SUBS[p.cat].indexOf(p.sub) < 0) throw new Error('세부 카테고리가 카테고리와 맞지 않아요.');
   if (!/^https:\/\/[^\s]+$/i.test(p.url)) throw new Error('구매 링크는 https://로 시작하는 주소여야 해요.');
   if (p.img && (p.img.length > MAX_IMG || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img))) throw new Error('이미지가 너무 크거나 형식이 맞지 않아요.');
