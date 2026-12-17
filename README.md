@@ -26,7 +26,7 @@
 ## 세부 카테고리
 
 시트의 `세부카테고리` 칸(맨 끝)에 저장돼요. 예전에 만든 시트에는 새 코드를 처음 실행할 때 칸이 자동으로 생겨요.
-항목을 바꾸려면 세 곳을 똑같이 고쳐요: `Code.gs`의 `SUBS`, `index.html`의 `SUBS`, 사용자 사이트 `index.html`의 `MENU`.
+항목을 바꾸려면 세 곳을 똑같이 고쳐요: `Code.gs`의 `SUBS`, `index.html`의 `SUBS`, 사용자 사이트 `index.html`의 `MENU`(패션)나 `BEAUTY_MENU`(뷰티).
 
 ## 매장, 무드, 홍보
 
@@ -35,3 +35,4 @@
 - 매장과 카테고리를 바꾸려면 `Code.gs`와 `index.html`의 `STORES`를 똑같이 고쳐요. 매장 이름은 사용자 사이트의 `STORES`와 같아야 해요.
 - 매장을 열면 `index.html`의 `CLOSED`에서 그 이름을 지워요.
 - 무드를 바꾸려면 `Code.gs`, `index.html`, 사용자 사이트의 `MOODS`를 똑같이 고쳐요.
+- 뷰티의 `피부타입` 칸에는 `건성, 민감성`처럼 쉼표로 여러 개를 저장해요. 항목은 `Code.gs`, `index.html`, 사용자 사이트의 `SKINS`를 똑같이 고쳐요.

@@ -10,7 +10,7 @@
  */
 var SHEET_ID = '1CGrPlf9R28V5P4HvH6ujHkkJk785G0xQpeEFCy6hjbE';
 var TAB = '상품';
-var HEAD = ['id', '상품명', '브랜드', '카테고리', '성별', '가격', '구매링크', '인기', '샘플', '등록시각', '썸네일', '세부카테고리', '매장', '무드', '홍보'];
+var HEAD = ['id', '상품명', '브랜드', '카테고리', '성별', '가격', '구매링크', '인기', '샘플', '등록시각', '썸네일', '세부카테고리', '매장', '무드', '홍보', '피부타입'];
 var OLD_COLS = 11; // 처음부터 있던 칸 수. 그 뒤의 칸은 새 코드를 처음 실행할 때 자동으로 생겨요.
 // 매장과 카테고리. 바꾸면 운영자 화면(index.html)의 STORES도 똑같이 바꿔 주세요. 매장 이름은 사용자 사이트의 STORES와 같아야 해요.
 var STORES = {
@@ -19,15 +19,21 @@ var STORES = {
   '디지털': ['음향', '컴퓨터', '충전'],
   '뷰티': ['스킨케어', '메이크업', '바디케어', '향수']
 };
-var FASHION = '패션'; // 세부 카테고리, 성별, 무드는 패션에만 있어요.
+var FASHION = '패션'; // 성별과 무드는 패션에만 있어요.
+var BEAUTY = '뷰티'; // 피부 타입은 뷰티에만 있어요. 시트에는 '건성, 민감성'처럼 쉼표로 적어요.
 var MOODS = ['미니멀', '포근한', '빈티지', '스트릿'];
+var SKINS = ['건성', '지성', '복합성', '민감성'];
 // 세부 카테고리를 바꾸면 운영자 화면(index.html)과 사용자 사이트의 MENU도 똑같이 바꿔 주세요.
 var SUBS = {
   '아우터': ['코트', '패딩', '자켓', '가디건', '집업', '조끼'],
   '상의': ['티셔츠', '셔츠', '니트', '맨투맨', '후드'],
   '하의': ['데님', '슬랙스', '치노', '트레이닝', '반바지', '스커트'],
   '이너웨어': ['러닝', '드로즈', '캐미솔', '홈웨어'],
-  '액세서리': ['모자', '머플러', '벨트', '가방', '양말']
+  '액세서리': ['모자', '머플러', '벨트', '가방', '양말'],
+  '스킨케어': ['토너', '세럼', '크림', '클렌징', '선크림', '마스크팩'],
+  '메이크업': ['립', '쿠션', '아이섀도', '마스카라', '블러셔'],
+  '바디케어': ['바디워시', '바디로션', '핸드크림'],
+  '향수': ['향수', '고체 향수', '미스트']
 };
 var GENDERS = ['남성', '여성', '공용'];
 var MAX_IMG = 49000; // 시트 한 칸에는 50,000자까지만 들어가요.
@@ -165,6 +171,7 @@ function toProduct_(r) {
   p.store = String(r[12]).trim() || FASHION; // 매장 칸이 비어 있으면 패션이에요.
   if (r[13]) p.mood = String(r[13]).trim();
   if (isTrue_(r[14])) p.ad = true;
+  if (r[15]) p.skin = String(r[15]).trim();
   return p;
 }
 
@@ -178,7 +185,7 @@ function writeRow_(sh, row, p) {
   sh.getRange(row, 1, 1, HEAD.length).setValues([[
     text_(p.id), text_(p.name), text_(p.brand), p.cat, p.gender, p.price, text_(p.url),
     !!p.pop, !!p.sample, new Date(p.t), p.img || '', p.sub || '',
-    p.store || FASHION, p.mood || '', !!p.ad
+    p.store || FASHION, p.mood || '', !!p.ad, p.skin || ''
   ]]);
 }
 
@@ -211,14 +218,17 @@ function check_(q) {
   var p = {
     id: s(q.id, 40), name: s(q.name, 80), brand: s(q.brand, 40), cat: s(q.cat, 20), sub: s(q.sub, 20), gender: s(q.gender, 10),
     price: Math.max(0, Math.round(Number(q.price) || 0)), url: s(q.url, 2000), pop: q.pop === true,
-    store: s(q.store, 20) || FASHION, mood: s(q.mood, 10), ad: q.ad === true, img: q.img ? String(q.img) : ''
+    store: s(q.store, 20) || FASHION, mood: s(q.mood, 10), skin: s(q.skin, 60), ad: q.ad === true, img: q.img ? String(q.img) : ''
   };
   if (!p.name || !p.brand) throw new Error('상품명과 브랜드를 입력해 주세요.');
   if (!STORES.hasOwnProperty(p.store)) throw new Error('매장이 올바르지 않아요.');
-  if (p.store !== FASHION) { p.sub = ''; p.mood = ''; p.gender = '공용'; }
+  if (p.store !== FASHION) { p.mood = ''; p.gender = '공용'; }
+  if (p.store !== BEAUTY) p.skin = '';
+  p.skin = p.skin.split(',').map(function (v) { return v.trim(); }).filter(String).join(', ');
+  if (p.skin && p.skin.split(', ').some(function (v) { return SKINS.indexOf(v) < 0; })) throw new Error('피부 타입이 올바르지 않아요.');
   if (p.mood && MOODS.indexOf(p.mood) < 0) throw new Error('무드가 올바르지 않아요.');
   if (STORES[p.store].indexOf(p.cat) < 0 || GENDERS.indexOf(p.gender) < 0) throw new Error('카테고리나 성별이 올바르지 않아요.');
-  if (p.sub && SUBS[p.cat].indexOf(p.sub) < 0) throw new Error('세부 카테고리가 카테고리와 맞지 않아요.');
+  if (p.sub && (SUBS[p.cat] || []).indexOf(p.sub) < 0) throw new Error('세부 카테고리가 카테고리와 맞지 않아요.');
   if (!/^https:\/\/[^\s]+$/i.test(p.url)) throw new Error('구매 링크는 https://로 시작하는 주소여야 해요.');
   if (p.img && (p.img.length > MAX_IMG || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.img))) throw new Error('이미지가 너무 크거나 형식이 맞지 않아요.');
   return p;
