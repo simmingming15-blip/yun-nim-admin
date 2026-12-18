@@ -5,6 +5,8 @@
  * 관리 화면: 웹 앱 주소
  * 상품 목록(JSON): 웹 앱 주소 + ?api=products
  *
+ * 주문과 회원은 시트가 아니라 Supabase에 저장돼요. 설정은 supabase.sql 에 있어요.
+ *
  * 이름이 _ 로 끝나는 함수는 화면(google.script.run)에서 부를 수 없어요.
  * 화면에서 부를 수 있는 함수는 모두 requireOwner_ 로 운영자인지 확인해요.
  */
@@ -36,6 +38,8 @@ var SUBS = {
   '향수': ['향수', '고체 향수', '미스트']
 };
 var GENDERS = ['남성', '여성', '공용'];
+var SB_URL = 'https://ocdfhsowwmfjlwccwetk.supabase.co';
+var SB_KEY = 'sb_publishable_0sNHyCt8Skyb6BRWlaez4w_RkrxoJje'; // 사이트에도 쓰는 공개용 키예요. 비밀 열쇠는 여기에 적지 마세요.
 var MAX_IMG = 49000; // 시트 한 칸에는 50,000자까지만 들어가요.
 
 /* ---------- 웹 앱 ---------- */
@@ -88,6 +92,63 @@ function adminDeleteSamples() {
       if (isTrue_(rows[i][HEAD.indexOf('샘플')])) removeRow_(sh, i + 2);
     }
   });
+}
+
+/* ---------- 주문 관리, 회원 관리 ---------- */
+
+// 연결 열쇠는 코드가 아니라 스크립트 속성에만 저장해요.
+function adminShopLoad() {
+  requireOwner_();
+  return shop_('load', {});
+}
+
+function adminShopConnect(key) {
+  requireOwner_();
+  key = String(key || '').trim();
+  if (!/^[0-9a-f]{64}$/.test(key)) throw new Error('연결 열쇠가 올바르지 않아요. SQL 결과에 나온 글자 64개를 그대로 붙여 넣어 주세요.');
+  var data = callShop_(key, 'load', {});
+  if (data.needKey) throw new Error('열쇠가 맞지 않아요. 가장 마지막에 나온 열쇠인지 확인해 주세요.');
+  PropertiesService.getScriptProperties().setProperty('SHOP_KEY', key);
+  return data;
+}
+
+function adminShopDo(act, args) {
+  requireOwner_();
+  if (['ship', 'status', 'ban', 'unban', 'remove', 'samples', 'clearSamples'].indexOf(act) < 0) throw new Error('알 수 없는 요청이에요.');
+  return shop_(act, args || {});
+}
+
+// 편집기에서 한 번 실행하면 외부 연결 권한을 물어봐요. 허용해야 주문과 회원을 불러올 수 있어요.
+function connectTest() {
+  requireOwner_();
+  var d = shop_('load', {});
+  console.log(d.needKey ? '권한은 됐어요. 이제 새 버전으로 배포하고, 운영자 페이지에 연결 열쇠를 넣어 주세요.' : '연결됐어요. 주문 ' + d.orders.length + '개, 회원 ' + d.memberCount + '명');
+}
+
+function shop_(act, args) {
+  var key = PropertiesService.getScriptProperties().getProperty('SHOP_KEY');
+  return callShop_(key || '', act, args);
+}
+
+function callShop_(key, act, args) {
+  var res;
+  try {
+    res = UrlFetchApp.fetch(SB_URL + '/rest/v1/rpc/yunnim_admin_call', {
+      method: 'post', contentType: 'application/json', headers: { apikey: SB_KEY },
+      payload: JSON.stringify({ k: key, act: act, a: args }), muteHttpExceptions: true
+    });
+  } catch (e) {
+    if (/permission|권한|authoriz|script\.external_request/i.test(String(e && e.message))) throw new Error('외부 연결 권한이 없어요. Apps Script 편집기에서 connectTest를 한 번 실행하고 권한을 허용해 주세요.');
+    throw new Error('회원 정보 저장소에 연결하지 못했어요. 잠시 후 다시 해 주세요.');
+  }
+  var data = null;
+  try { data = JSON.parse(res.getContentText()); } catch (e) {}
+  if (res.getResponseCode() === 200 && data) return data;
+  var m = String((data && data.message) || '');
+  if (m === 'BAD_KEY') return { needKey: true, orders: [], members: [], memberCount: 0 };
+  if (data && data.code === 'PGRST202') throw new Error('Supabase 설정이 아직 없어요. supabase.sql을 먼저 실행해 주세요.');
+  if (data && data.code === 'P0001' && m) throw new Error(m);
+  throw new Error('회원 정보 저장소에서 오류가 났어요. 잠시 후 다시 해 주세요.');
 }
 
 /* ---------- 처음 한 번 실행 ---------- */
