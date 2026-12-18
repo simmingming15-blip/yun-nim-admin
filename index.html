@@ -44,6 +44,12 @@ nav.main a:hover,.flink:hover{text-decoration:underline}
 .card:hover .pname{text-decoration:underline}
 .th{width:100%;border-radius:4px;overflow:hidden;background:#EDEDED;display:flex;align-items:flex-end;padding:14px;font-size:14px;font-weight:700}
 .th img{display:block;width:100%;height:100%;object-fit:cover;margin:-14px;max-width:none;width:calc(100% + 28px);height:calc(100% + 28px)}
+.bans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:24px;margin-top:8px}
+.ban{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:4px;min-width:0}
+.ban h2{margin:0;font-size:16px;font-weight:700;line-height:1.5}
+.ban .pic{aspect-ratio:400 / 232;border-radius:4px;overflow:hidden;background:#EDEDED;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:0}
+.ban .pic img{display:block;width:100%;height:100%;object-fit:cover}
+.ban input[type=file]{max-width:100%;min-height:44px}
 .th.hero-th{font-size:16px}
 .meta{font-size:13px}
 .pname{font-size:16px;font-weight:500;overflow-wrap:anywhere}
@@ -159,13 +165,20 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     '뷰티': ['스킨케어', '메이크업', '바디케어', '향수']
   };
   var FASHION = '패션';
-  var BEAUTY = '뷰티';
-  var CLOSED = ['홈·리빙', '디지털'];
-  /* 피부 타입 이름은 Code.gs, 사용자 사이트의 SKINS와 같아야 해요 */
-  var SKINS = ['건성', '지성', '복합성', '민감성'];
+  var CLOSED = [];
+  /* 피부 타입, 공간, 쓰임새 이름은 Code.gs의 TAGS, 사용자 사이트의 SKINS, ROOMS, USES와 같아야 해요 */
+  var TAGS = { '뷰티': ['건성', '지성', '복합성', '민감성'], '홈·리빙': ['거실', '침실', '다이닝', '서재'], '디지털': ['업무·공부', '게임', '음악 감상', '이동 중'] };
+  var TAG_TEXT = { '뷰티': ['피부 타입', '상품 포장이나 설명에 적힌 피부 타입만 골라 주세요. 모든 피부용이면 네 개를 다 고르고, 안 적혀 있으면 비워 두세요.'], '홈·리빙': ['공간', '이 상품이 어울리는 공간을 골라 주세요.'], '디지털': ['쓰임새', '언제 쓰기 좋은 상품인지 골라 주세요.'] };
   var MOODS = { '미니멀': '무늬나 로고가 거의 없고 색이 차분한 옷', '포근한': '니트나 털처럼 부드러운 소재, 베이지나 크림색', '빈티지': '물 빠진 데님, 체크, 가죽처럼 오래된 느낌', '스트릿': '큰 로고나 그래픽, 넉넉한 핏, 후드나 볼캡' };
   var NOMOOD_TIP = '애매하면 비워 두세요. 무드별 모아보기에만 안 나와요.';
   var SUBS = {
+    '가구': ['소파', '의자', '테이블', '선반', '침대'],
+    '조명': ['테이블 램프', '장스탠드', '펜던트 조명', '무드등'],
+    '주방': ['컵', '그릇', '냄비', '커피용품'],
+    '소품': ['시계', '화분', '러그', '향초', '거울'],
+    '음향': ['헤드폰', '이어폰', '스피커', '마이크'],
+    '컴퓨터': ['모니터', '키보드', '마우스', '거치대', '웹캠'],
+    '충전': ['보조 배터리', '충전기', '케이블', '무선 충전기'],
     '아우터': ['코트', '패딩', '자켓', '가디건', '집업', '조끼'],
     '상의': ['티셔츠', '셔츠', '니트', '맨투맨', '후드'],
     '하의': ['데님', '슬랙스', '치노', '트레이닝', '반바지', '스커트'],
@@ -322,7 +335,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     document.getElementById('f-sub').innerHTML = subOpts(cat, '');
     ['f-gender', 'f-mood'].forEach(function (id) { document.getElementById(id).parentNode.hidden = !fashion; });
     document.getElementById('f-sub').parentNode.hidden = !SUBS[cat];
-    document.getElementById('f-skin').hidden = t !== BEAUTY;
+    document.getElementById('f-skin').hidden = !TAGS[t];
+    if (TAGS[t]) {
+      document.getElementById('skinlab').textContent = TAG_TEXT[t][0] + ' (선택, 여러 개 가능)';
+      document.getElementById('skintip').textContent = TAG_TEXT[t][1];
+      document.querySelector('#f-skin .skins').innerHTML = TAGS[t].map(function (v) { return '<label class="chk"><input type="checkbox" value="' + v + '"> ' + v + '</label>'; }).join('');
+    }
     setSkins('');
     document.getElementById('storetip').textContent = storeTip(t);
   }
@@ -344,7 +362,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       '<div class="fld"><label for="f-cat">카테고리</label><select id="f-cat">' + opts(CATS, '아우터') + '</select></div>' +
       '<div class="fld"><label for="f-sub">세부 카테고리</label><select id="f-sub">' + subOpts('아우터', '') + '</select></div>' +
       '<div class="fld"><label for="f-mood">무드 (선택)</label><select id="f-mood" aria-describedby="moodtip">' + opts([NOSUB].concat(Object.keys(MOODS)), NOSUB) + '</select><span class="tip" id="moodtip">' + NOMOOD_TIP + '</span></div>' +
-      '<div class="fld wide" id="f-skin" role="group" aria-labelledby="skinlab" aria-describedby="skintip" hidden><b id="skinlab" class="lab2">피부 타입 (선택, 여러 개 가능)</b><div class="skins">' + SKINS.map(function (v) { return '<label class="chk"><input type="checkbox" value="' + v + '"> ' + v + '</label>'; }).join('') + '</div><span class="tip" id="skintip">상품 포장이나 설명에 적힌 피부 타입만 골라 주세요. 모든 피부용이면 네 개를 다 고르고, 안 적혀 있으면 비워 두세요.</span></div>' +
+      '<div class="fld wide" id="f-skin" role="group" aria-labelledby="skinlab" aria-describedby="skintip" hidden><b id="skinlab" class="lab2"></b><div class="skins"></div><span class="tip" id="skintip"></span></div>' +
       '<div class="fld"><label for="f-price">가격 (원)</label><input id="f-price" type="number" min="0" step="100" placeholder="예: 189000" aria-describedby="pricetip"><span class="tip" id="pricetip">비워 두면 사이트에 보이지만 살 수는 없어요.</span></div>' +
       '<div class="fld"><label for="f-img">썸네일 이미지 (선택)</label><input id="f-img" type="file" accept="image/*"><div id="imgprev"></div></div>' +
       '<div class="fld"><label for="f-stock">재고 (개, 선택)</label><input id="f-stock" type="number" min="0" max="99999" step="1" placeholder="예: 10" aria-describedby="stocktip"><span class="tip" id="stocktip">0이면 품절로 나와요. 비워 두면 재고를 세지 않아요.</span></div>' +
@@ -469,7 +487,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     });
   }
 
-  function readImage(file) {
+  /* 가운데를 기준으로 W:H 비율에 맞게 자르고, max자 아래가 될 때까지 화질을 낮춰요 */
+  function readImage(file, W, H, max) {
+    W = W || 360; H = H || 450; max = max || 49000; /* 시트 한 칸에는 50,000자까지만 들어가요 */
     return new Promise(function (res, rej) {
       var fr = new FileReader();
       fr.onerror = rej;
@@ -477,7 +497,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
         var im = new Image();
         im.onerror = rej;
         im.onload = function () {
-          var W = 360, H = 450, c = document.createElement('canvas');
+          var c = document.createElement('canvas');
           c.width = W; c.height = H;
           var x = c.getContext('2d');
           var sr = im.width / im.height, tr = W / H, sw, sh, sx, sy;
@@ -485,10 +505,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
           else { sw = im.width; sh = sw / tr; sx = 0; sy = (im.height - sh) / 2; }
           x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
           x.drawImage(im, sx, sy, sw, sh, 0, 0, W, H);
-          /* 시트 한 칸에 들어가도록 49,000자 아래가 될 때까지 화질을 낮춰요 */
           for (var q = 0.8; q > 0.05; q -= 0.08) {
             var d = c.toDataURL('image/jpeg', q);
-            if (d.length <= 49000) { res(d); return; }
+            if (d.length <= max) { res(d); return; }
           }
           rej(new Error('too large'));
         };
@@ -519,7 +538,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   function countOf(list, fn, f) { return list.filter(function (x) { return fn(x, f); }).length; }
   function todo() { return countOf(D.orders, inOrder, WAIT) + countOf(D.orders, inOrder, ASK); }
   function tabsHtml() {
-    return [['goods', '상품 관리'], ['orders', '주문 관리' + (todo() ? ' (' + todo() + ')' : '')], ['members', '회원 관리']].map(function (t) {
+    return [['goods', '상품 관리'], ['orders', '주문 관리' + (todo() ? ' (' + todo() + ')' : '')], ['members', '회원 관리'], ['banners', '배너 관리']].map(function (t) {
       return '<button type="button" class="tab" data-act="tab" data-v="' + t[0] + '"' + (D.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>';
     }).join('');
   }
@@ -529,16 +548,17 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     g.hidden = D.tab !== 'goods';
     if (bar) bar.innerHTML = tabsHtml();
     document.getElementById('t-shop').innerHTML = D.tab === 'goods' || ctx.canEdit !== true ? '' : shopHtml();
-    if (D.tab !== 'goods' && D.state === 'ok') shopList();
+    if (D.tab === 'banners') { if (D.state === 'ok') { if (B.shop !== B.got) loadBans(); else banList(); } } else if (D.tab !== 'goods' && D.state === 'ok') shopList();
   }
   function shopHtml() {
     var orders = D.tab === 'orders', box = orders ? D.o : D.m;
-    var top = '<main class="wrap" style="padding-bottom:64px"><div class="page-title"><h1 class="hd">' + (orders ? '주문 관리' : '회원 관리') + '</h1>';
+    var top = '<main class="wrap" style="padding-bottom:64px"><div class="page-title"><h1 class="hd">' + (D.tab === 'banners' ? '배너 관리' : orders ? '주문 관리' : '회원 관리') + '</h1>';
     if (D.state === 'loading') return top + '<p class="note" role="status">불러오는 중이에요…</p></div></main>';
     if (D.state === 'err') return top + '<p class="msg err" role="alert">' + esc(D.err) + '</p></div><p><button type="button" class="btn ghost" data-act="reload">다시 불러오기</button></p></main>';
     if (D.state === 'key') return top + '<p class="note">Supabase에서 나온 연결 열쇠를 한 번만 넣으면 돼요.</p></div>' +
       '<form id="keyform" class="adm" style="max-width:640px" novalidate><div class="fld wide"><label for="k-key">연결 열쇠</label><input class="in" id="k-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="keytip"><span class="tip" id="keytip">supabase.sql을 실행하면 맨 아래 결과에 나와요. 다른 사람에게 알려주지 마세요.</span></div>' +
       '<div class="fld wide" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px"><button class="btn" type="submit" id="k-go">연결하기</button><p class="msg" id="smsg" role="status"></p></div></form></main>';
+    if (D.tab === 'banners') return top + '<p class="note">큰 배너의 그림을 내 사진으로 바꿔요. 사진을 안 올린 배너는 지금처럼 그림이 나와요.</p></div><div class="frow" role="group" aria-label="화면 고르기" id="b-tabs" style="margin:16px 0"></div><p class="msg" id="smsg" role="status"></p><div class="bans" id="b-list"></div></main>';
     return top + '<p class="note" id="s-sum"></p></div><div class="bar"><div class="frow" role="group" aria-label="' + (orders ? '주문 상태' : '회원 상태') + '" id="s-tabs"></div>' +
       '<input class="in" id="s-q" type="search" aria-label="' + (orders ? '주문 찾기' : '회원 찾기') + '" placeholder="' + (orders ? '주문 번호, 이름, 상품' : '이름, 이메일') + '" value="' + esc(box.q) + '"></div>' +
       '<div class="frow" style="margin-bottom:16px"><button type="button" class="btn ghost small" data-act="reload">새로고침</button><span id="s-sample"></span><p class="msg" id="smsg" role="status"></p></div><div id="s-list"></div></main>';
@@ -590,6 +610,52 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       sureBtn('remove', m.id, '탈퇴 처리', '한 번 더 누르면 계정이 지워져요') + '<span class="tip">되돌릴 수 없어요. 계정과 배송지는 지워지고 주문 기록은 남아요.</span></div></div>';
     return h + '</article>';
   }
+  /* ---- 배너 관리: 글은 사용자 사이트 index.html의 배너와 같아요. 배너를 바꾸면 여기도 바꿔 주세요. ---- */
+  var BANS = [['home', '윤님 홈', ['윤님 패션, 문을 열었어요', '매장 네 곳이 모두 열렸어요', '지금 많이 찾는 상품']],
+    ['fashion', '윤님 패션', ['겨울 코트 모음', '포근한 니트의 계절', '매일 입는 바지']],
+    ['living', '윤님 홈·리빙', ['나무가 있는 따뜻한 거실', '매일 쓰는 주방 도구', '작은 소품 하나로']],
+    ['digital', '윤님 디지털', ['책상 위를 새롭게', '소리에 빠지는 시간', '방전 걱정 없이']],
+    ['beauty', '윤님 뷰티', ['건조한 계절, 보습부터', '오늘은 립 하나로', '나와 어울리는 향']]];
+  var B = { shop: 'home', got: '', photos: {}, pick: {} }; /* pick: 골랐지만 아직 안 올린 사진 */
+  function banList() {
+    var list = document.getElementById('b-list');
+    if (!list) return;
+    document.getElementById('b-tabs').innerHTML = BANS.map(function (x) { return chip(x[1], x[0] === B.shop, 'data-act="bshop" data-v="' + x[0] + '"' + (D.busy ? ' disabled' : '')); }).join('');
+    list.innerHTML = B.got !== B.shop ? '' : BANS.filter(function (x) { return x[0] === B.shop; })[0][2].map(function (t, i) {
+      var slot = B.shop + '-' + (i + 1), img = B.photos[slot], pick = B.pick[slot], show = pick || img;
+      return '<section class="ban" aria-label="' + (i + 1) + '번 배너"><h2>' + (i + 1) + '번 · ' + esc(t) + '</h2><div class="pic">' + (show ? '<img src="' + esc(show) + '" alt="' + (pick ? '고른 사진 미리보기' : '지금 올라간 사진') + '">' : '지금은 그림이 나와요') + '</div>' +
+        (pick ? '<b>아직 안 올렸어요. 이렇게 잘려서 보여요.</b><div class="frow">' + doBtn('btn', 'bsave', slot, '이 사진 올리기') + doBtn('btn ghost', 'bdrop', slot, '취소') + '</div>'
+          : '<label class="lab2" for="b-' + slot + '">' + (img ? '다른 사진으로 바꾸기' : '사진 고르기') + '</label><input type="file" accept="image/*" id="b-' + slot + '" data-slot="' + slot + '"' + (D.busy ? ' disabled' : '') + '><span class="tip">가로로 긴 사진이 좋아요. 가운데를 기준으로 잘려요.</span>' + (img ? '<div>' + sureBtn('bdel', slot, '사진 빼기', '한 번 더 누르면 그림으로 돌아가요') + '</div>' : '')) + '</section>';
+    }).join('');
+    tell(D.note, D.bad);
+  }
+  function askBan(act, args, wait, done) {
+    D.busy = true; D.armed = ''; D.note = wait; D.bad = false; banList();
+    return server('adminBanner', [act, args]).then(function (d) {
+      D.busy = false;
+      if (d.needKey) { D.state = 'key'; D.note = ''; return; }
+      B.got = d.shop; B.photos = d.photos || {}; D.note = done; if (args.slot) delete B.pick[args.slot];
+    }, function (e) { D.busy = false; D.note = errText(e); D.bad = true; B.got = B.shop; if (act === 'load') { B.photos = {}; B.got = 'x'; } }).then(function () { if (D.tab === 'banners' && D.state !== 'ok') showTab(); else if (D.tab === 'banners') { banList(); if (B.got === 'x') document.getElementById('b-list').innerHTML = doBtn('btn ghost', 'bagain', '', '다시 불러오기'); } });
+  }
+  function loadBans() { if (!D.busy) askBan('load', { shop: B.shop }, '불러오는 중이에요…', ''); }
+  function banClick(act, id, v) {
+    if (D.busy) return;
+    if (act === 'bshop') { B.shop = v; B.got = ''; B.pick = {}; D.note = ''; loadBans(); }
+    if (act === 'bagain') loadBans();
+    if (act === 'bdrop') { delete B.pick[id]; D.note = ''; banList(); }
+    if (act === 'bsave') askBan('save', { slot: id, img: B.pick[id] }, '올리는 중이에요…', '사진을 올렸어요. 사이트를 새로고침하면 보여요.');
+    if (act === 'bdel') {
+      if (D.armed !== act + id) { D.armed = act + id; banList(); var b = document.querySelector('#b-list .armed'); if (b) b.focus(); return; }
+      askBan('remove', { slot: id }, '빼는 중이에요…', '사진을 뺐어요. 이제 그림이 나와요.');
+    }
+  }
+  document.addEventListener('change', function (e) {
+    var slot = e.target.getAttribute && e.target.getAttribute('data-slot'), f = slot && e.target.files && e.target.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type) || f.size > 20 * 1024 * 1024) { tell('20MB 이하의 이미지 파일을 골라 주세요.', true); e.target.value = ''; return; }
+    readImage(f, 1200, 696, 390000).then(function (d) { if (slot.split('-')[0] !== B.shop) return; B.pick[slot] = d; D.note = ''; banList(); }, function () { tell('이미지를 읽지 못했어요. 다른 파일을 골라 주세요.', true); });
+  });
+
   function gotShop(d) {
     D.busy = false;
     D.state = d.needKey ? 'key' : 'ok';
@@ -621,7 +687,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
   /* 처리했으면 true */
   function shopClick(act, el) {
     var id = el.getAttribute('data-id') || '', v = el.getAttribute('data-v'), box = D.tab === 'orders' ? D.o : D.m;
-    if (act === 'tab') { if (ctx.busy) return true; D.tab = v; D.armed = ''; D.note = ''; showTab(); window.scrollTo(0, 0); return true; }
+    if (act === 'tab') { if (ctx.busy || (D.busy && D.state === 'ok')) return true; D.tab = v; D.armed = ''; D.note = ''; showTab(); window.scrollTo(0, 0); return true; }
+    if (['bshop', 'bagain', 'bdrop', 'bsave', 'bdel'].indexOf(act) > -1) { banClick(act, id, v); return true; }
     if (act === 'reload') { loadShop(); return true; }
     if (act === 'sf') { box.f = v; box.open = ''; D.armed = ''; D.note = ''; shopList(); return true; }
     if (act === 'open') {
@@ -749,7 +816,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       skin: skinBoxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; }).join(', ')
     };
     if (p.store !== FASHION) { p.gender = '공용'; p.mood = ''; }
-    if (p.store !== BEAUTY) p.skin = '';
+    if (!TAGS[p.store]) p.skin = '';
     if (!SUBS[p.cat]) p.sub = '';
     if (ctx.img) p.img = ctx.img;
     commit('adminSave', [p], '"' + name + '" 상품을 ' + (ctx.editId ? '수정' : '등록') + '했어요.', true);

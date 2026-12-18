@@ -23,11 +23,19 @@ var STORES = {
   '뷰티': ['스킨케어', '메이크업', '바디케어', '향수']
 };
 var FASHION = '패션'; // 성별과 무드는 패션에만 있어요.
-var BEAUTY = '뷰티'; // 피부 타입은 뷰티에만 있어요. 시트에는 '건성, 민감성'처럼 쉼표로 적어요.
 var MOODS = ['미니멀', '포근한', '빈티지', '스트릿'];
-var SKINS = ['건성', '지성', '복합성', '민감성'];
+// 매장마다 골라 보는 이름: 뷰티는 피부 타입, 홈·리빙은 공간, 디지털은 쓰임새.
+// 시트의 '피부타입' 칸에 '건성, 민감성'이나 '거실, 침실'처럼 쉼표로 적어요. (예전 시트와 맞추려고 칸 이름은 그대로 둬요)
+var TAGS = { '뷰티': ['건성', '지성', '복합성', '민감성'], '홈·리빙': ['거실', '침실', '다이닝', '서재'], '디지털': ['업무·공부', '게임', '음악 감상', '이동 중'] };
 // 세부 카테고리를 바꾸면 운영자 화면(index.html)과 사용자 사이트의 MENU도 똑같이 바꿔 주세요.
 var SUBS = {
+  '가구': ['소파', '의자', '테이블', '선반', '침대'],
+  '조명': ['테이블 램프', '장스탠드', '펜던트 조명', '무드등'],
+  '주방': ['컵', '그릇', '냄비', '커피용품'],
+  '소품': ['시계', '화분', '러그', '향초', '거울'],
+  '음향': ['헤드폰', '이어폰', '스피커', '마이크'],
+  '컴퓨터': ['모니터', '키보드', '마우스', '거치대', '웹캠'],
+  '충전': ['보조 배터리', '충전기', '케이블', '무선 충전기'],
   '아우터': ['코트', '패딩', '자켓', '가디건', '집업', '조끼'],
   '상의': ['티셔츠', '셔츠', '니트', '맨투맨', '후드'],
   '하의': ['데님', '슬랙스', '치노', '트레이닝', '반바지', '스커트'],
@@ -114,6 +122,14 @@ function adminShopConnect(key) {
   return data;
 }
 
+// 배너 사진. 설정은 banners.sql 에 있어요.
+function adminBanner(act, args) {
+  requireOwner_();
+  if (['load', 'save', 'remove'].indexOf(act) < 0) throw new Error('알 수 없는 요청이에요.');
+  args = args || {};
+  if (act === 'save' && (String(args.img || '').length > 400000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(args.img))) throw new Error('사진이 너무 크거나 형식이 맞지 않아요.');
+  return shop_(act, args, 'yunnim_banner_call');
+}
 function adminShopDo(act, args) {
   requireOwner_();
   if (['ship', 'status', 'ban', 'unban', 'remove', 'samples', 'clearSamples'].indexOf(act) < 0) throw new Error('알 수 없는 요청이에요.');
@@ -127,15 +143,15 @@ function connectTest() {
   console.log(d.needKey ? '권한은 됐어요. 이제 새 버전으로 배포하고, 운영자 페이지에 연결 열쇠를 넣어 주세요.' : '연결됐어요. 주문 ' + d.orders.length + '개, 회원 ' + d.memberCount + '명');
 }
 
-function shop_(act, args) {
+function shop_(act, args, fn) {
   var key = PropertiesService.getScriptProperties().getProperty('SHOP_KEY');
-  return callShop_(key || '', act, args);
+  return callShop_(key || '', act, args, fn);
 }
 
-function callShop_(key, act, args) {
+function callShop_(key, act, args, fn) {
   var res;
   try {
-    res = UrlFetchApp.fetch(SB_URL + '/rest/v1/rpc/yunnim_admin_call', {
+    res = UrlFetchApp.fetch(SB_URL + '/rest/v1/rpc/' + (fn || 'yunnim_admin_call'), {
       method: 'post', contentType: 'application/json', headers: { apikey: SB_KEY },
       payload: JSON.stringify({ k: key, act: act, a: args }), muteHttpExceptions: true
     });
@@ -148,7 +164,7 @@ function callShop_(key, act, args) {
   if (res.getResponseCode() === 200 && data) return data;
   var m = String((data && data.message) || '');
   if (m === 'BAD_KEY') return { needKey: true, orders: [], members: [], memberCount: 0 };
-  if (data && data.code === 'PGRST202') throw new Error('Supabase 설정이 아직 없어요. supabase.sql을 먼저 실행해 주세요.');
+  if (data && data.code === 'PGRST202') throw new Error(fn ? '배너 설정이 아직 없어요. Supabase에서 배너 SQL을 먼저 실행해 주세요.' : 'Supabase 설정이 아직 없어요. supabase.sql을 먼저 실행해 주세요.');
   if (data && data.code === 'P0001' && m) throw new Error(m);
   throw new Error('회원 정보 저장소에서 오류가 났어요. 잠시 후 다시 해 주세요.');
 }
@@ -296,9 +312,9 @@ function check_(q) {
   if (!p.name || !p.brand) throw new Error('상품명과 브랜드를 입력해 주세요.');
   if (!STORES.hasOwnProperty(p.store)) throw new Error('매장이 올바르지 않아요.');
   if (p.store !== FASHION) { p.mood = ''; p.gender = '공용'; }
-  if (p.store !== BEAUTY) p.skin = '';
+  if (!TAGS[p.store]) p.skin = '';
   p.skin = p.skin.split(',').map(function (v) { return v.trim(); }).filter(String).join(', ');
-  if (p.skin && p.skin.split(', ').some(function (v) { return SKINS.indexOf(v) < 0; })) throw new Error('피부 타입이 올바르지 않아요.');
+  if (p.skin && p.skin.split(', ').some(function (v) { return TAGS[p.store].indexOf(v) < 0; })) throw new Error('피부 타입이나 공간, 쓰임새가 올바르지 않아요.');
   if (p.mood && MOODS.indexOf(p.mood) < 0) throw new Error('무드가 올바르지 않아요.');
   if (STORES[p.store].indexOf(p.cat) < 0 || GENDERS.indexOf(p.gender) < 0) throw new Error('카테고리나 성별이 올바르지 않아요.');
   if (p.sub && (SUBS[p.cat] || []).indexOf(p.sub) < 0) throw new Error('세부 카테고리가 카테고리와 맞지 않아요.');
