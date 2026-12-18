@@ -587,7 +587,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     h += '<div class="more-box"><div class="col"><h3>회원 정보</h3>' + kv('가입 방법', m.by === 'google' ? '구글' : m.by === 'email' ? '이메일' : m.by || '알 수 없음') + kv('마지막 로그인', day(m.last, true) || '없음') + kv('최근 배송지', last ? last.addr : '없음') + '</div>' +
       '<div class="col"><h3>주문 내역</h3>' + (mine.length ? mine.slice(0, 3).map(function (o) { return '<div class="kv"><span>' + esc(whatOf(o)) + '<br>' + esc(day(o.t) + ' · ' + o.status) + '</span><b>' + won(o.total) + '</b></div>'; }).join('') + doBtn('btn ghost small start', 'seek', m.email, '주문 관리에서 보기') : '<div>아직 주문한 적이 없어요.</div>') + '</div>' +
       '<div class="col"><h3>계정 관리</h3>' + (m.banned ? doBtn('btn ghost', 'unban', m.id, '정지 풀기') : sureBtn('ban', m.id, '이용 정지', '한 번 더 누르면 정지돼요') + '<span class="tip">새로 로그인할 수 없어요. 이미 로그인한 화면은 길면 1시간 뒤에 풀려요.</span>') +
-      sureBtn('remove', m.id, '탈퇴 처리', '한 번 더 누르면 계정이 지워져요') + '<span class="tip">되돌릴 수 없어요. 계정과 찜은 지워지고 주문 기록은 남아요.</span></div></div>';
+      sureBtn('remove', m.id, '탈퇴 처리', '한 번 더 누르면 계정이 지워져요') + '<span class="tip">되돌릴 수 없어요. 계정과 배송지는 지워지고 주문 기록은 남아요.</span></div></div>';
     return h + '</article>';
   }
   function gotShop(d) {
