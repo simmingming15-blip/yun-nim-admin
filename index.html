@@ -47,7 +47,7 @@ nav.main a:hover,.flink:hover{text-decoration:underline}
 .bans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:24px;margin-top:8px}
 .ban{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:4px;min-width:0}
 .ban h2{margin:0;font-size:16px;font-weight:700;line-height:1.5}
-.ban .pic{aspect-ratio:400 / 232;border-radius:4px;overflow:hidden;background:#EDEDED;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:0}
+.ban .pic{aspect-ratio:8 / 3;border-radius:4px;overflow:hidden;background:#EDEDED;display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:0}
 .ban .pic img{display:block;width:100%;height:100%;object-fit:cover}
 .ban input[type=file]{max-width:100%;min-height:44px}
 .th.hero-th{font-size:16px}
@@ -558,7 +558,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     if (D.state === 'key') return top + '<p class="note">Supabase에서 나온 연결 열쇠를 한 번만 넣으면 돼요.</p></div>' +
       '<form id="keyform" class="adm" style="max-width:640px" novalidate><div class="fld wide"><label for="k-key">연결 열쇠</label><input class="in" id="k-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="keytip"><span class="tip" id="keytip">supabase.sql을 실행하면 맨 아래 결과에 나와요. 다른 사람에게 알려주지 마세요.</span></div>' +
       '<div class="fld wide" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 16px"><button class="btn" type="submit" id="k-go">연결하기</button><p class="msg" id="smsg" role="status"></p></div></form></main>';
-    if (D.tab === 'banners') return top + '<p class="note">큰 배너의 그림을 내 사진으로 바꿔요. 사진을 안 올린 배너는 지금처럼 그림이 나와요.</p></div><div class="frow" role="group" aria-label="화면 고르기" id="b-tabs" style="margin:16px 0"></div><p class="msg" id="smsg" role="status"></p><div class="bans" id="b-list"></div></main>';
+    if (D.tab === 'banners') return top + '<p class="note">올린 사진이 글이나 배경 없이 배너 전체에 나와요. 사진을 하나라도 올리면 그 화면에서는 사진 배너만 돌아가요. 손님이 사진을 누르면 원래 배너와 같은 곳으로 가요.</p></div><div class="frow" role="group" aria-label="화면 고르기" id="b-tabs" style="margin:16px 0"></div><p class="msg" id="smsg" role="status"></p><div class="bans" id="b-list"></div></main>';
     return top + '<p class="note" id="s-sum"></p></div><div class="bar"><div class="frow" role="group" aria-label="' + (orders ? '주문 상태' : '회원 상태') + '" id="s-tabs"></div>' +
       '<input class="in" id="s-q" type="search" aria-label="' + (orders ? '주문 찾기' : '회원 찾기') + '" placeholder="' + (orders ? '주문 번호, 이름, 상품' : '이름, 이메일') + '" value="' + esc(box.q) + '"></div>' +
       '<div class="frow" style="margin-bottom:16px"><button type="button" class="btn ghost small" data-act="reload">새로고침</button><span id="s-sample"></span><p class="msg" id="smsg" role="status"></p></div><div id="s-list"></div></main>';
@@ -625,7 +625,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       var slot = B.shop + '-' + (i + 1), img = B.photos[slot], pick = B.pick[slot], show = pick || img;
       return '<section class="ban" aria-label="' + (i + 1) + '번 배너"><h2>' + (i + 1) + '번 · ' + esc(t) + '</h2><div class="pic">' + (show ? '<img src="' + esc(show) + '" alt="' + (pick ? '고른 사진 미리보기' : '지금 올라간 사진') + '">' : '지금은 그림이 나와요') + '</div>' +
         (pick ? '<b>아직 안 올렸어요. 이렇게 잘려서 보여요.</b><div class="frow">' + doBtn('btn', 'bsave', slot, '이 사진 올리기') + doBtn('btn ghost', 'bdrop', slot, '취소') + '</div>'
-          : '<label class="lab2" for="b-' + slot + '">' + (img ? '다른 사진으로 바꾸기' : '사진 고르기') + '</label><input type="file" accept="image/*" id="b-' + slot + '" data-slot="' + slot + '"' + (D.busy ? ' disabled' : '') + '><span class="tip">가로로 긴 사진이 좋아요. 가운데를 기준으로 잘려요.</span>' + (img ? '<div>' + sureBtn('bdel', slot, '사진 빼기', '한 번 더 누르면 그림으로 돌아가요') + '</div>' : '')) + '</section>';
+          : '<label class="lab2" for="b-' + slot + '">' + (img ? '다른 사진으로 바꾸기' : '사진 고르기') + '</label><input type="file" accept="image/*" id="b-' + slot + '" data-slot="' + slot + '"' + (D.busy ? ' disabled' : '') + '><span class="tip">가로 1600, 세로 600 크기가 딱 맞아요. 다른 크기는 가운데를 기준으로 잘려요. 넣고 싶은 글은 사진 안에 미리 넣어 주세요.</span>' + (img ? '<div>' + sureBtn('bdel', slot, '사진 빼기', '한 번 더 누르면 빠져요') + '</div>' : '')) + '</section>';
     }).join('');
     tell(D.note, D.bad);
   }
@@ -646,14 +646,14 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     if (act === 'bsave') askBan('save', { slot: id, img: B.pick[id] }, '올리는 중이에요…', '사진을 올렸어요. 사이트를 새로고침하면 보여요.');
     if (act === 'bdel') {
       if (D.armed !== act + id) { D.armed = act + id; banList(); var b = document.querySelector('#b-list .armed'); if (b) b.focus(); return; }
-      askBan('remove', { slot: id }, '빼는 중이에요…', '사진을 뺐어요. 이제 그림이 나와요.');
+      askBan('remove', { slot: id }, '빼는 중이에요…', '사진을 뺐어요.');
     }
   }
   document.addEventListener('change', function (e) {
     var slot = e.target.getAttribute && e.target.getAttribute('data-slot'), f = slot && e.target.files && e.target.files[0];
     if (!f) return;
     if (!/^image\//.test(f.type) || f.size > 20 * 1024 * 1024) { tell('20MB 이하의 이미지 파일을 골라 주세요.', true); e.target.value = ''; return; }
-    readImage(f, 1200, 696, 390000).then(function (d) { if (slot.split('-')[0] !== B.shop) return; B.pick[slot] = d; D.note = ''; banList(); }, function () { tell('이미지를 읽지 못했어요. 다른 파일을 골라 주세요.', true); });
+    readImage(f, 1600, 600, 390000).then(function (d) { if (slot.split('-')[0] !== B.shop) return; B.pick[slot] = d; D.note = ''; banList(); }, function () { tell('이미지를 읽지 못했어요. 다른 파일을 골라 주세요.', true); });
   });
 
   function gotShop(d) {
