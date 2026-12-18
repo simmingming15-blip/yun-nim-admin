@@ -125,10 +125,13 @@ function adminShopConnect(key) {
 // 배너 사진. 설정은 banners.sql 에 있어요.
 function adminBanner(act, args) {
   requireOwner_();
-  if (['load', 'save', 'remove'].indexOf(act) < 0) throw new Error('알 수 없는 요청이에요.');
+  if (['load', 'save', 'link', 'remove'].indexOf(act) < 0) throw new Error('알 수 없는 요청이에요.');
   args = args || {};
   if (act === 'save' && (String(args.img || '').length > 400000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(args.img))) throw new Error('사진이 너무 크거나 형식이 맞지 않아요.');
-  return shop_(act, args, 'yunnim_banner_call');
+  if (args.link && !/^(#[A-Za-z0-9?=&%._~-]{1,200}|https:\/\/[^\s"<>]{1,490})$/.test(args.link)) throw new Error('링크는 https://로 시작하는 주소여야 해요.');
+  var data = shop_(act, args, 'yunnim_banner_call');
+  if (!data.needKey && !data.links) throw new Error('배너 링크 설정이 아직 없어요. Supabase에서 새 배너 SQL을 실행해 주세요.');
+  return data;
 }
 function adminShopDo(act, args) {
   requireOwner_();

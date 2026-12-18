@@ -8,6 +8,11 @@ create table if not exists public.banners (
   ver bigint not null default (extract(epoch from clock_timestamp()) * 1000)::bigint
 );
 
+-- 사진을 누르면 갈 곳. 비어 있으면 원래 배너와 같은 곳으로 가요.
+alter table public.banners add column if not exists link text not null default '';
+alter table public.banners drop constraint if exists banners_link_ok;
+alter table public.banners add constraint banners_link_ok check (link = '' or link ~ '^#[A-Za-z0-9?=&%._~-]{1,200}$' or (char_length(link) <= 500 and link ~ '^https://[^[:space:]"<>]+$'));
+
 -- 2. 사이트에 보이는 사진이라 누구나 볼 수 있어요. 바꾸는 건 운영자만 해요.
 alter table public.banners enable row level security;
 drop policy if exists "anyone can see" on public.banners;
@@ -24,15 +29,18 @@ begin
     raise exception 'BAD_KEY';
   end if;
   if act = 'save' then
-    insert into public.banners (slot, img) values (a ->> 'slot', a ->> 'img')
-    on conflict (slot) do update set img = excluded.img, ver = excluded.ver;
+    insert into public.banners (slot, img, link) values (a ->> 'slot', a ->> 'img', coalesce(a ->> 'link', ''))
+    on conflict (slot) do update set img = excluded.img, ver = excluded.ver, link = excluded.link;
+  elsif act = 'link' then
+    update public.banners set link = coalesce(a ->> 'link', '') where slot = a ->> 'slot';
   elsif act = 'remove' then
     delete from public.banners where slot = a ->> 'slot';
   elsif act <> 'load' then
     raise exception '알 수 없는 요청이에요.';
   end if;
   return jsonb_build_object('shop', shop, 'photos', coalesce(
-    (select jsonb_object_agg(b.slot, b.img) from public.banners b where b.slot like shop || '-%'), '{}'::jsonb));
+    (select jsonb_object_agg(b.slot, b.img) from public.banners b where b.slot like shop || '-%'), '{}'::jsonb), 'links', coalesce(
+    (select jsonb_object_agg(b.slot, b.link) from public.banners b where b.slot like shop || '-%'), '{}'::jsonb));
 end $$;
 revoke all on function public.yunnim_banner_call(text, text, jsonb) from public, authenticated;
 grant execute on function public.yunnim_banner_call(text, text, jsonb) to anon;
