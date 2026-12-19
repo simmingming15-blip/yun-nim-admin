@@ -189,6 +189,83 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     '바디케어': ['바디워시', '바디로션', '핸드크림'],
     '향수': ['향수', '고체 향수', '미스트']
   };
+  /* 세부 카테고리 안의 더 작은 종류. Code.gs의 KINDS, 사용자 사이트 MENU의 kinds와 같아야 해요 */
+  var KINDS = {
+    '코트': ['롱코트', '숏코트', '더플코트', '트렌치코트'],
+    '패딩': ['롱패딩', '숏패딩', '경량 패딩'],
+    '자켓': ['블레이저', '데님 자켓', '가죽 자켓', '바람막이'],
+    '가디건': ['라운드 가디건', '브이넥 가디건', '카라 가디건'],
+    '집업': ['후드 집업', '니트 집업', '플리스 집업'],
+    '조끼': ['패딩 조끼', '니트 조끼'],
+    '티셔츠': ['반팔 티셔츠', '긴팔 티셔츠', '카라 티셔츠', '민소매'],
+    '셔츠': ['옥스퍼드 셔츠', '체크 셔츠', '데님 셔츠', '블라우스'],
+    '니트': ['라운드 니트', '브이넥 니트', '터틀넥'],
+    '맨투맨': ['기본 맨투맨', '반집업 맨투맨', '기모 맨투맨'],
+    '후드': ['기본 후드', '오버핏 후드', '기모 후드'],
+    '데님': ['일자 데님', '와이드 데님', '슬림 데님', '부츠컷 데님'],
+    '슬랙스': ['일자 슬랙스', '와이드 슬랙스', '테이퍼드 슬랙스'],
+    '치노': ['일자 치노', '와이드 치노'],
+    '트레이닝': ['조거 팬츠', '와이드 트레이닝', '트레이닝 세트'],
+    '반바지': ['데님 반바지', '면 반바지', '트레이닝 반바지'],
+    '스커트': ['미니스커트', '미디스커트', '롱스커트'],
+    '러닝': ['민소매 러닝', '반팔 러닝'],
+    '드로즈': ['면 드로즈', '기능성 드로즈'],
+    '캐미솔': ['기본 캐미솔', '브라 캐미솔'],
+    '홈웨어': ['파자마 세트', '홈웨어 상의', '홈웨어 하의'],
+    '모자': ['볼캡', '비니', '버킷햇'],
+    '머플러': ['울 머플러', '캐시미어 머플러', '스카프'],
+    '벨트': ['가죽 벨트', '캔버스 벨트'],
+    '가방': ['백팩', '숄더백', '크로스백', '토트백'],
+    '양말': ['발목 양말', '중목 양말', '니삭스'],
+    '소파': ['1인 소파', '2인 소파', '3인 이상 소파', '소파베드'],
+    '의자': ['식탁 의자', '사무용 의자', '스툴'],
+    '테이블': ['식탁', '책상', '사이드 테이블', '거실 테이블'],
+    '선반': ['벽선반', '책장', '수납장'],
+    '침대': ['싱글 침대', '퀸 침대', '매트리스'],
+    '테이블 램프': ['침실 램프', '책상 스탠드'],
+    '장스탠드': ['우드 장스탠드', '메탈 장스탠드'],
+    '펜던트 조명': ['식탁 조명', '거실 조명'],
+    '무드등': ['충전식 무드등', '수면등'],
+    '컵': ['머그컵', '유리컵', '텀블러'],
+    '그릇': ['접시', '밥공기와 국그릇', '볼'],
+    '냄비': ['무쇠 냄비', '스테인리스 냄비', '프라이팬'],
+    '커피용품': ['드리퍼', '커피 그라인더', '커피 주전자'],
+    '시계': ['벽시계', '탁상시계'],
+    '화분': ['토분', '도자기 화분', '화분 받침'],
+    '러그': ['거실 러그', '발매트'],
+    '향초': ['캔들', '디퓨저', '인센스'],
+    '거울': ['전신 거울', '탁상 거울', '벽거울'],
+    '헤드폰': ['무선 헤드폰', '유선 헤드폰', '게이밍 헤드셋'],
+    '이어폰': ['무선 이어폰', '유선 이어폰'],
+    '스피커': ['블루투스 스피커', '북쉘프 스피커', '사운드바'],
+    '마이크': ['USB 마이크', '핀 마이크'],
+    '모니터': ['사무용 모니터', '게이밍 모니터', '휴대용 모니터'],
+    '키보드': ['기계식 키보드', '저소음 키보드', '무선 키보드'],
+    '마우스': ['무선 마우스', '게이밍 마우스', '버티컬 마우스'],
+    '거치대': ['노트북 거치대', '모니터 받침대', '태블릿 거치대'],
+    '웹캠': ['풀HD 웹캠', '4K 웹캠'],
+    '보조 배터리': ['5000mAh', '10000mAh', '20000mAh 이상'],
+    '충전기': ['1포트 충전기', '멀티 충전기', '차량용 충전기'],
+    '케이블': ['USB-C 케이블', '라이트닝 케이블', '멀티 케이블'],
+    '무선 충전기': ['충전 패드', '충전 거치대'],
+    '토너': ['보습 토너', '진정 토너', '토너 패드'],
+    '세럼': ['수분 세럼', '비타민 세럼', '탄력 세럼'],
+    '크림': ['수분 크림', '진정 크림', '아이크림'],
+    '클렌징': ['클렌징 폼', '클렌징 오일', '클렌징 워터'],
+    '선크림': ['로션형 선크림', '선스틱', '선쿠션'],
+    '마스크팩': ['시트 마스크', '워시오프 팩', '수면 팩'],
+    '립': ['립스틱', '틴트', '립밤'],
+    '쿠션': ['매트 쿠션', '글로우 쿠션'],
+    '아이섀도': ['싱글 섀도', '섀도 팔레트'],
+    '마스카라': ['롱래시 마스카라', '볼륨 마스카라'],
+    '블러셔': ['파우더 블러셔', '크림 블러셔'],
+    '바디워시': ['보습 바디워시', '바디 스크럽'],
+    '바디로션': ['보습 로션', '바디 오일'],
+    '핸드크림': ['고보습 핸드크림', '향 핸드크림'],
+    '향수': ['플로럴 향수', '시트러스 향수', '우디 향수'],
+    '고체 향수': ['플로럴 고체 향수', '우디 고체 향수'],
+    '미스트': ['바디 미스트', '헤어 미스트']
+  };
   var NOSUB = '선택 안 함';
   var GENDERS = ['남성', '여성', '공용'];
   var S = { products: [] };
@@ -325,6 +402,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     return list.map(function (v) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
   }
   function subOpts(cat, sel) { return opts([NOSUB].concat(SUBS[cat] || []), sel || NOSUB); }
+  /* 세부 카테고리를 고르면 그 안의 종류가 나와요 */
+  function setKinds(sel) {
+    var n = document.getElementById('f-kind'), sub = document.getElementById('f-sub').value;
+    n.innerHTML = opts([NOSUB].concat(KINDS[sub] || []), sel || NOSUB);
+    n.disabled = !KINDS[sub];
+  }
   function moodTip(m) { return MOODS[m] || NOMOOD_TIP; }
   function storeTip(t) { return CLOSED.indexOf(t) < 0 ? '' : '아직 문을 열지 않은 매장이에요. 등록해 두면 매장을 열 때 사이트에 나와요.'; }
   /* 매장을 바꾸면 카테고리를 바꾸고, 그 매장에 없는 칸은 숨겨요 */
@@ -333,6 +416,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     cat = list.indexOf(cat) > -1 ? cat : list[0];
     document.getElementById('f-cat').innerHTML = opts(list, cat);
     document.getElementById('f-sub').innerHTML = subOpts(cat, '');
+    setKinds('');
     ['f-gender', 'f-mood'].forEach(function (id) { document.getElementById(id).parentNode.hidden = !fashion; });
     document.getElementById('f-sub').parentNode.hidden = !SUBS[cat];
     document.getElementById('f-skin').hidden = !TAGS[t];
@@ -361,6 +445,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       '<div class="fld"><label for="f-gender">성별</label><select id="f-gender">' + opts(GENDERS, '남성') + '</select></div>' +
       '<div class="fld"><label for="f-cat">카테고리</label><select id="f-cat">' + opts(CATS, '아우터') + '</select></div>' +
       '<div class="fld"><label for="f-sub">세부 카테고리</label><select id="f-sub">' + subOpts('아우터', '') + '</select></div>' +
+      '<div class="fld"><label for="f-kind">종류 (선택)</label><select id="f-kind" aria-describedby="kindtip" disabled>' + opts([NOSUB], NOSUB) + '</select><span class="tip" id="kindtip">세부 카테고리를 먼저 고르면 나와요. 예: 코트 안의 롱코트</span></div>' +
       '<div class="fld"><label for="f-mood">무드 (선택)</label><select id="f-mood" aria-describedby="moodtip">' + opts([NOSUB].concat(Object.keys(MOODS)), NOSUB) + '</select><span class="tip" id="moodtip">' + NOMOOD_TIP + '</span></div>' +
       '<div class="fld wide" id="f-skin" role="group" aria-labelledby="skinlab" aria-describedby="skintip" hidden><b id="skinlab" class="lab2"></b><div class="skins"></div><span class="tip" id="skintip"></span></div>' +
       '<div class="fld"><label for="f-price">가격 (원)</label><input id="f-price" type="number" min="0" step="100" placeholder="예: 189000" aria-describedby="pricetip"><span class="tip" id="pricetip">비워 두면 사이트에 보이지만 살 수는 없어요.</span></div>' +
@@ -383,7 +468,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
       el.innerHTML = newest(S.products).map(function (p) {
         var armed = ctx.armed === p.id;
         return '<div class="row"><div class="info"><span class="pname">' + esc(p.name) + (p.sample ? ' (샘플)' : '') + '</span>' +
-          '<span class="meta">' + esc(storeOf(p)) + (CLOSED.indexOf(storeOf(p)) < 0 ? '' : ' (준비 중)') + ' · ' + (storeOf(p) === FASHION ? esc(gOf(p)) + ' · ' : '') + esc(p.cat) + (p.sub ? ' &gt; ' + esc(p.sub) : SUBS[p.cat] ? ' (세부 카테고리 없음)' : '') + (p.mood ? ' · ' + esc(p.mood) + ' 무드' : '') + (p.skin ? ' · ' + esc(p.skin) : '') + ' · ' + esc(p.brand) + ' · ' + esc(priceText(p)) + '</span></div>' +
+          '<span class="meta">' + esc(storeOf(p)) + (CLOSED.indexOf(storeOf(p)) < 0 ? '' : ' (준비 중)') + ' · ' + (storeOf(p) === FASHION ? esc(gOf(p)) + ' · ' : '') + esc(p.cat) + (p.sub ? ' &gt; ' + esc(p.sub) + (p.kind ? ' &gt; ' + esc(p.kind) : '') : SUBS[p.cat] ? ' (세부 카테고리 없음)' : '') + (p.mood ? ' · ' + esc(p.mood) + ' 무드' : '') + (p.skin ? ' · ' + esc(p.skin) : '') + ' · ' + esc(p.brand) + ' · ' + esc(priceText(p)) + '</span></div>' +
           '<span class="url">' + (p.price > 0 ? '' : '<b>가격 없음</b> · ') + (typeof p.stock !== 'number' ? '재고 안 셈' : p.stock ? '재고 ' + p.stock + '개' : '<b>품절</b>') + (p.sizes ? ' · ' + esc(p.sizes) : '') + '</span>' +
           '<label class="chk"><input type="checkbox" data-act="pop" data-id="' + esc(p.id) + '"' + (p.pop ? ' checked' : '') + '> 인기</label>' +
           '<label class="chk"><input type="checkbox" data-act="ad" data-id="' + esc(p.id) + '"' + (p.ad ? ' checked' : '') + '> 홍보</label>' +
@@ -424,6 +509,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     setSkins(p.skin);
     set('f-mood', p.mood || NOSUB); document.getElementById('moodtip').textContent = moodTip(p.mood);
     document.getElementById('f-sub').innerHTML = subOpts(p.cat, p.sub);
+    setKinds(p.kind);
     set('f-price', p.price > 0 ? p.price : ''); set('f-stock', typeof p.stock === 'number' ? p.stock : '');
     set('f-sizes', p.sizes || ''); set('f-desc', p.desc || ''); set('f-info', p.info || '');
     document.getElementById('f-pop').checked = !!p.pop;
@@ -801,7 +887,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     if (el && el.id === 'o-ship') { D.ship = el.value; return; }
     if (el && el.id === 'f-store') { setStore(el.value, ''); return; }
     if (el && el.id === 'f-mood') { document.getElementById('moodtip').textContent = moodTip(el.value); return; }
-    if (el && el.id === 'f-cat') { document.getElementById('f-sub').innerHTML = subOpts(el.value, ''); return; }
+    if (el && el.id === 'f-cat') { document.getElementById('f-sub').innerHTML = subOpts(el.value, ''); setKinds(''); return; }
+    if (el && el.id === 'f-sub') { setKinds(''); return; }
     if (el && el.id === 'f-img') {
       var file = el.files && el.files[0];
       ctx.img = '';
@@ -841,7 +928,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     var price = Number(v('f-price'));
     var p = {
       id: ctx.editId,
-      name: name, brand: brand, gender: v('f-gender'), cat: v('f-cat'), sub: v('f-sub') === NOSUB ? '' : v('f-sub'),
+      name: name, brand: brand, gender: v('f-gender'), cat: v('f-cat'), sub: v('f-sub') === NOSUB ? '' : v('f-sub'), kind: v('f-kind') === NOSUB ? '' : v('f-kind'),
       price: price > 0 ? Math.round(price) : 0,
       stock: stock.value, sizes: v('f-sizes'), desc: v('f-desc'), info: v('f-info'),
       pop: !!document.getElementById('f-pop').checked, ad: !!document.getElementById('f-ad').checked,
@@ -851,6 +938,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-start}
     if (p.store !== FASHION) { p.gender = '공용'; p.mood = ''; }
     if (!TAGS[p.store]) p.skin = '';
     if (!SUBS[p.cat]) p.sub = '';
+    if (!KINDS[p.sub]) p.kind = '';
     if (ctx.img) p.img = ctx.img;
     commit('adminSave', [p], '"' + name + '" 상품을 ' + (ctx.editId ? '수정' : '등록') + '했어요.', true);
   });
