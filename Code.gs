@@ -140,6 +140,71 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/* ---------- 결제 서버(Supabase의 pay 함수)가 부르는 재고 창구 ----------
+   결제를 승인하기 직전에 재고를 미리 빼고(take), 결제가 안 되면 되돌려요(give).
+   재고 열쇠(STOCK_KEY)가 맞을 때만 일해요. 열쇠는 makeStockKey를 한 번 실행하면 생겨요. */
+function doPost(e) {
+  var out;
+  try {
+    var q = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var key = PropertiesService.getScriptProperties().getProperty('STOCK_KEY') || '';
+    if (!key || typeof q.key !== 'string' || !same_(q.key, key)) throw new Error('BAD_KEY');
+    if (q.act !== 'take' && q.act !== 'give') throw new Error('BAD_ACT');
+    out = moveStock_(q.act, q.items);
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message || err).slice(0, 200) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function same_(a, b) {
+  if (a.length !== b.length) return false;
+  var d = 0;
+  for (var i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+// items: [{ id, n }]. 같은 상품이 여러 줄이면(사이즈가 달라도) 합쳐서 세요. 재고 칸이 비어 있으면 세지 않아요.
+function moveStock_(act, items) {
+  if (!Array.isArray(items) || !items.length || items.length > 50) throw new Error('BAD_ITEMS');
+  var want = {};
+  items.forEach(function (x) {
+    var n = Number(x && x.n);
+    if (!x || typeof x.id !== 'string' || !/^\d+$/.test(String(n)) || n < 1 || n > 99) throw new Error('BAD_ITEMS');
+    want[x.id] = (want[x.id] || 0) + n;
+  });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw new Error('BUSY');
+  try {
+    var sh = sheet_(), rows = rows_(sh), at = {}, short = [];
+    rows.forEach(function (r, i) { if (r[0] !== '') at[String(r[0])] = { row: i + 2, v: r[17] }; });
+    var plan = Object.keys(want).map(function (id) {
+      var c = at[id];
+      if (!c) { short.push({ id: id, left: 0 }); return null; }
+      var v = String(c.v).trim();
+      if (v === '' || isNaN(Number(v))) return null; // 재고를 세지 않는 상품
+      var left = Math.max(0, Math.floor(Number(v)));
+      if (act === 'take' && left < want[id]) short.push({ id: id, left: left });
+      return { row: c.row, next: act === 'take' ? left - want[id] : left + want[id] };
+    }).filter(Boolean);
+    if (short.length) return { ok: false, error: 'SHORT', short: short };
+    plan.forEach(function (x) { sh.getRange(x.row, 18).setValue(x.next); });
+    SpreadsheetApp.flush();
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 편집기에서 한 번만 실행해요. 실행 로그에 나온 재고 열쇠를 Supabase의 STOCK_KEY 비밀값에 붙여 넣어요.
+// 다시 실행하면 열쇠가 바뀌니까 Supabase에도 새 열쇠를 다시 넣어야 해요.
+function makeStockKey() {
+  requireOwner_();
+  var key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('STOCK_KEY', key);
+  console.log('재고 열쇠: ' + key);
+}
+
 /* ---------- 화면에서 부르는 함수 ---------- */
 
 function adminLoad() {
